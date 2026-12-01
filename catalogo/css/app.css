@@ -872,3 +872,42 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 .tag-type.rep{background:#5aa9ff22;color:#8fc4ff;border-color:#5aa9ff55}
 .login-form{flex-direction:column}
 .login-form>.who-tabs{max-width:360px}
+
+/* ---------- animação da aba "Para representantes" ---------- */
+.who-tabs.anim{position:relative;isolation:isolate}
+.who-tabs.anim button{position:relative;z-index:1;transition:color .35s ease}
+.who-tabs.anim button[aria-selected=true]{background:none;color:#111}
+.who-pill{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:9px;background:var(--accent);box-shadow:0 6px 18px #ff6a3655;transition:transform .45s cubic-bezier(.65,0,.25,1.25),background .45s ease}
+.who-tabs.right .who-pill{transform:translateX(calc(100% + 4px));background:linear-gradient(135deg,#ff6a36,#ffb45e)}
+.login-art{isolation:isolate}
+.login-art>*:not(.art-rep-bg):not(.art-orbs){position:relative;z-index:2}
+.art-rep-bg{position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,#ff5f2e 0%,#ff8a3d 45%,#ffc36b 100%);opacity:0;transition:opacity .7s ease;pointer-events:none}
+.login.is-rep .art-rep-bg{opacity:1}
+.login.is-rep .login-art{background:var(--accent)}
+.art-orbs{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.art-orbs i{position:absolute;border-radius:50%;background:#fff;opacity:0;transform:scale(.4);transition:opacity .8s ease,transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.art-orbs i:nth-child(1){width:260px;height:260px;right:-60px;top:-40px;background:radial-gradient(circle,#fff6 0,#fff0 70%)}
+.art-orbs i:nth-child(2){width:180px;height:180px;right:22%;bottom:12%;background:radial-gradient(circle,#ffffff4d 0,#fff0 70%);transition-delay:.12s}
+.art-orbs i:nth-child(3){width:120px;height:120px;left:-30px;bottom:-30px;background:radial-gradient(circle,#ffffff59 0,#fff0 70%);transition-delay:.22s}
+.login.is-rep .art-orbs i{opacity:1;transform:scale(1)}
+.login.is-rep .art-orbs i:nth-child(1){animation:orb-float 7s ease-in-out infinite}
+.login.is-rep .art-orbs i:nth-child(2){animation:orb-float 9s ease-in-out infinite reverse}
+@keyframes orb-float{50%{translate:-14px 18px}}
+.login-art h1.swap-in .ln{animation:line-up .7s cubic-bezier(.2,.8,.2,1) both}
+.login-art h1.swap-in .ln:nth-child(2){animation-delay:.1s}
+.login-art h1.swap-in .ln:nth-child(3){animation-delay:.2s}
+.login-art p.swap-in{animation:fade-up .6s ease .3s both}
+.login-art.swap-pulse{animation:art-pulse .6s ease}
+@keyframes art-pulse{40%{filter:saturate(1.25) brightness(1.05)}}
+#login-title.swap-in,#login-sub.swap-in,#signup-cta.swap-in{animation:fade-up .45s ease both}
+#login-sub.swap-in{animation-delay:.06s}
+#signup-cta.swap-in{animation-delay:.3s}
+#rep-perks.swap-in li{animation:perk-in .5s cubic-bezier(.2,.8,.2,1) both}
+#rep-perks.swap-in li:nth-child(1){animation-delay:.1s}
+#rep-perks.swap-in li:nth-child(2){animation-delay:.18s}
+#rep-perks.swap-in li:nth-child(3){animation-delay:.26s}
+#rep-perks.swap-in li:nth-child(4){animation-delay:.34s}
+@keyframes perk-in{from{opacity:0;transform:translateX(-14px) scale(.98)}to{opacity:1;transform:none}}
+#rep-perks.swap-in li::before{animation:check-pop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:inherit}
+@keyframes check-pop{from{transform:scale(0)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.who-pill,.art-rep-bg,.art-orbs i{transition:none}.login-art h1.swap-in .ln,.login-art p.swap-in,#login-title.swap-in,#login-sub.swap-in,#signup-cta.swap-in,#rep-perks.swap-in li,#rep-perks.swap-in li::before,.login-art.swap-pulse,.login.is-rep .art-orbs i{animation:none}}
