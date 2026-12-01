@@ -106,7 +106,20 @@
     beneficios: [["escudo", "Qualidade comprovada"], ["diamante", "Design moderno"], ["ciclo", "Praticidade que facilita"], ["caminhao", "Entrega para todo o Brasil"]],
     mostrarBeneficios: true, indice: true, porPagina: 6, etiqueta: "pilula", ordem: "categoria",
     campos: { codigo: true, preco: true, caixa: true, descricao: true, cores: true, selos: true },
-    contracapa: true, ccTitulo: "Faça seu pedido", ccTexto: "Fale com a gente e receba as condições especiais para a sua loja."
+    contracapa: true, ccTitulo: "Faça seu pedido", ccTexto: "Fale com a gente e receba as condições especiais para a sua loja.",
+    // capa livre ("auto" = segue o estilo escolhido)
+    capaLayout: "auto", capaPos: "auto", capaAlinha: "auto", capaEscurecer: 55, capaFoco: "center", tituloTam: 100, corTitulo: "", corDestaque: "",
+    beneficiosEstilo: "auto", logoPos: "auto", logoTam: 100, mostrarNome: true, logo: "",
+    // índice livre
+    ixTitulo: "Índice", ixTexto: "Navegue pelas categorias e encontre tudo o que *você precisa*.", ixLayout: "auto", ixAlinha: "auto",
+    ixIcones: true, ixNumeros: true, ixBotao: true, ixImagem: "auto", ixFoto: ""
+  };
+  /* como cada estilo monta a capa e o índice quando a loja deixa em "automático" */
+  const THEME = {
+    moderno: { l: "full", pos: "bottom", al: "left", ben: "chips", logo: "topo-esq", ix: "duas", ixAl: "left", ixImg: "nenhuma" },
+    minimal: { l: "top", pos: "bottom", al: "left", ben: "chips", logo: "topo-esq", ix: "lista", ixAl: "center", ixImg: "nenhuma" },
+    bloco: { l: "split", pos: "center", al: "left", ben: "lista", logo: "topo-esq", ix: "duas", ixAl: "left", ixImg: "nenhuma" },
+    ondas: { l: "full", pos: "top", al: "center", ben: "lista", logo: "base-centro", ix: "lista", ixAl: "center", ixImg: "auto" }
   };
   const mixCfg = (r) => ({ ...DEF, ...(r || {}), campos: { ...DEF.campos, ...((r && r.campos) || {}) } });
 
@@ -130,8 +143,11 @@
     const priceOf = (p) => (!showPrices ? null : U.discount(p) ? p.promoPrice : p.price ?? p.promoPrice ?? null);
 
     const initial = (store.name || "?").trim().charAt(0).toUpperCase();
-    const mark = (cls = "") => (store.logo ? `<img class="mark ${cls}" src="${esc(store.logo)}" alt="">` : `<span class="mark letter ${cls}" aria-hidden="true">${esc(initial)}</span>`);
-    const brand = () => `<div class="brand">${mark()}<div><b>${esc(store.name || "Catálogo")}</b>${rv.slogan ? `<small>${esc(rv.slogan)}</small>` : ""}</div></div>`;
+    const logo = rv.logo || store.logo || "";
+    const mark = (cls = "") => (logo ? `<img class="mark ${rv.logo ? "wide" : ""} ${cls}" src="${esc(logo)}" alt="">` : `<span class="mark letter ${cls}" aria-hidden="true">${esc(initial)}</span>`);
+    const brand = (name = true) => `<div class="brand">${mark()}${name ? `<div><b>${esc(store.name || "Catálogo")}</b>${rv.slogan ? `<small>${esc(rv.slogan)}</small>` : ""}</div>` : ""}</div>`;
+    const T = THEME[rv.tema] || THEME.moderno;
+    const pick = (v, d, ok) => (v && v !== "auto" && (!ok || ok.includes(v)) ? v : d);
     const hl = (t) => esc(t).replace(/\*([^*]+)\*/g, "<em>$1</em>");
     const deco = {
       top: `<svg class="deco deco-top" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h600v70c-90 40-170 10-260 32S120 170 0 120Z" fill="var(--c2)"/><path d="M0 120c120 50 230-10 330-26s170 10 270-28v14c-100 40-170 16-268 32S110 186 0 140Z" fill="var(--ac)"/></svg>`,
@@ -153,37 +169,68 @@
     const maxPages = editor ? 2 : Infinity; // na prévia do editor, só as primeiras páginas de produtos
 
     const pages = [];
-    /* CAPA */
+    /* CAPA (livre: layout, posição, alinhamento, tamanhos, cores, logo e benefícios) */
     const coverImg = rv.capa || store.cover || "";
-    const feats = rv.mostrarBeneficios ? (rv.beneficios || []).filter((b) => b && b[1]).slice(0, 4) : [];
-    pages.push(`<section class="page cover ${coverImg ? "" : "no-photo"}" aria-label="Capa">
-      <div class="cv-photo" ${coverImg ? `style="background-image:url('${esc(coverImg)}')"` : ""}></div>
+    const L = pick(rv.capaLayout, T.l, ["full", "top", "split", "cor"]);
+    const pos = pick(rv.capaPos, T.pos, ["top", "center", "bottom"]);
+    const al = pick(rv.capaAlinha, T.al, ["left", "center", "right"]);
+    const lp = pick(rv.logoPos, T.logo, ["topo-esq", "topo-centro", "topo-dir", "base-esq", "base-centro", "base-dir", "oculto"]);
+    const feats = rv.mostrarBeneficios ? (rv.beneficios || []).filter((x) => x && x[1]).slice(0, 4) : [];
+    let ben = pick(rv.beneficiosEstilo, T.ben, ["chips", "lista"]);
+    if (L === "split") ben = "lista";
+    if (L === "top") ben = "chips"; // na capa com foto em cima, a parte de baixo é curta: benefícios em linha
+    const photo = L !== "cor" && coverImg;
+    // posições calculadas (em % da página) para nada ficar por cima de nada
+    const st = { title: {}, feats: {}, logo: {} };
+    const zone = L === "top" ? { top: 63, bottom: 0 } : { top: 0, bottom: 0 };
+    let stackB = 4.5, stackT = L === "top" ? 63 : 4.5;
+    if (lp.startsWith("base")) { st.logo.bottom = stackB; stackB += 9; }
+    if (lp.startsWith("topo")) { st.logo.top = L === "top" ? 4 : stackT; if (L !== "top") stackT += 9; }
+    if (feats.length && ben === "chips") { st.feats.bottom = stackB; stackB += feats.length > 2 && L === "top" ? 11 : 9.5; }
+    if (pos === "top") st.title.top = stackT + 4;
+    else if (pos === "bottom") st.title.bottom = stackB + 3;
+    else { st.title.top = (L === "top" ? 63 + (100 - 63 - stackB) / 2 : (stackT + (100 - stackB)) / 2); st.title.transform = "translateY(-50%)"; }
+    if (L === "top") { st.title = { top: 66 }; } // foto em cima: o título fica sempre na parte branca
+    if (feats.length && ben === "lista") { if (pos === "bottom" && L !== "split") st.feats.top = stackT + 4; else st.feats.bottom = stackB + (L === "split" ? 0 : 1); }
+    void zone;
+    const css = (o) => Object.entries(o).map(([k, v]) => `${k}:${typeof v === "number" ? v.toFixed(2) + "%" : v}`).join(";");
+    const vars = [`--cv-scale:${(Number(rv.tituloTam) || 100) / 100}`, `--cv-dark:${Math.min(95, Math.max(0, Number(rv.capaEscurecer ?? 55))) / 100}`,
+      `--cv-logo:${(Number(rv.logoTam) || 100) / 100}`, rv.corTitulo ? `--cv-t1:${hex(rv.corTitulo, "#ffffff")}` : "", rv.corDestaque ? `--cv-t2:${hex(rv.corDestaque, ac)}` : ""].filter(Boolean).join(";");
+    pages.push(`<section class="page cover cv-l-${L} cv-pos-${pos} cv-al-${al} cv-ben-${ben} cv-logo-${lp} ${photo ? "" : "no-photo"}" style="${vars}" aria-label="Capa">
+      <div class="cv-photo" ${photo ? `style="background-image:url('${esc(coverImg)}');background-position:${esc(rv.capaFoco || "center")}"` : ""}></div>
       <div class="cv-shade"></div>
-      ${rv.tema === "ondas" ? deco.top.replace("deco-top", "deco-top cv-deco") : ""}
-      <div class="cv-title">
-        ${rv.tema === "minimal" || rv.tema === "bloco" ? `<div class="cv-kicker">${esc(store.name || "")}</div>` : ""}
+      ${rv.tema === "ondas" && L !== "split" ? deco.top.replace("deco-top", "deco-top cv-deco") : ""}
+      <div class="cv-title" style="${css(st.title)}">
         <h1><span class="t1">${esc(rv.titulo1 || "")}</span>${rv.titulo2 ? `<span class="t2">${esc(rv.titulo2)}</span>` : ""}</h1>
         ${rv.ano ? `<div class="cv-year"><i></i><b>${esc(String(rv.ano))}</b><i></i></div>` : ""}
         ${rv.frase ? `<p class="cv-frase">${hl(rv.frase)}</p>` : ""}
       </div>
-      ${feats.length ? `<ul class="cv-feats">${feats.map(([ic, t]) => `<li><span class="cv-ic">${svg(ic)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
-      ${rv.tema === "ondas" ? deco.bottom : ""}
-      <footer class="cv-foot">${brand()}</footer>
+      ${feats.length ? `<ul class="cv-feats" style="${css(st.feats)}">${feats.map(([ic, t]) => `<li><span class="cv-ic">${svg(ic)}</span><b>${esc(t)}</b></li>`).join("")}</ul>` : ""}
+      ${rv.tema === "ondas" && L === "full" && lp.startsWith("base") ? deco.bottom : ""}
+      ${lp !== "oculto" ? `<footer class="cv-foot" style="${css(st.logo)}">${brand(rv.mostrarNome !== false)}</footer>` : ""}
     </section>`);
 
-    /* ÍNDICE */
+    /* ÍNDICE (livre: textos, formato, alinhamento, ícones, números, botão e imagem) */
     const firstPage = {}; let pn = rv.indice && groups.length > 1 ? 3 : 2;
     groups.forEach((g, gi) => { firstPage[gi] = pn; pn += Math.ceil(g.items.length / PER); });
     if (rv.indice && groups.length > 1) {
-      const dense = groups.length > 14;
+      const IL = pick(rv.ixLayout, T.ix, ["lista", "duas", "cards"]);
+      const IA = pick(rv.ixAlinha, T.ixAl, ["left", "center"]);
+      const dense = IL === "cards" ? groups.length > 12 : IL === "duas" ? groups.length > 28 : groups.length > 14;
+      const imgMode = pick(rv.ixImagem, T.ixImg, ["auto", "foto", "nenhuma"]);
       const heroP = products.find((p) => p.images && p.images.length) || products.find((p) => p.imageUrl);
-      pages.push(`<section class="page index" aria-label="Índice">
+      const hero = IL !== "lista" ? "" : imgMode === "foto" && rv.ixFoto ? `<img src="${esc(rv.ixFoto)}" alt="">` : imgMode === "auto" && heroP ? U.imgTag(heroP, 900, "") : "";
+      const cover1 = (g) => g.items.find((p) => (p.images && p.images.length) || p.imageUrl);
+      const num = (gi) => String(firstPage[gi]).padStart(2, "0");
+      const row = (g, gi) => IL === "cards"
+        ? `<li><a href="#cat-${gi}" class="ix-card"><span class="ix-cimg">${cover1(g) ? U.imgTag(cover1(g), 400, "") : rv.ixIcones ? svg(g.icon) : ""}</span><span class="ix-cbody">${rv.ixIcones ? `<span class="ix-ic">${svg(g.icon)}</span>` : ""}<b class="ix-name">${esc(g.name)}</b>${rv.ixNumeros ? `<span class="ix-pg">${num(gi)}</span>` : ""}</span></a></li>`
+        : `<li>${rv.ixIcones ? `<span class="ix-ic">${svg(g.icon)}</span>` : ""}<a href="#cat-${gi}" class="ix-name">${esc(g.name)}</a><i class="ix-dots"></i>${rv.ixNumeros ? `<span class="ix-pg">${num(gi)}</span>` : ""}${rv.ixBotao ? `<a href="#cat-${gi}" class="ix-more">Ver</a>` : ""}</li>`;
+      const n = groups.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
+      pages.push(`<section class="page index ix-l-${IL} ix-al-${IA} ${hero ? "has-hero" : ""}" style="--ix-cols:${cols};--ix-rows:${Math.ceil(n / cols)}" aria-label="${esc(rv.ixTitulo || "Índice")}">
         ${rv.tema === "ondas" ? deco.top : ""}
-        <header class="ix-head"><small>${esc(store.name || "")}</small><h2>Índice</h2><p>Navegue pelas categorias e encontre tudo o que <em>você precisa</em>.</p></header>
-        ${heroP && rv.tema !== "minimal" ? `<div class="ix-hero">${U.imgTag(heroP, 900, "")}</div>` : ""}
-        <ol class="ix-list ${dense ? "dense" : ""}">
-          ${groups.map((g, gi) => `<li><span class="ix-ic">${svg(g.icon)}</span><a href="#cat-${gi}" class="ix-name">${esc(g.name)}</a><i class="ix-dots"></i><span class="ix-pg">${String(firstPage[gi]).padStart(2, "0")}</span><a href="#cat-${gi}" class="ix-more">Ver</a></li>`).join("")}
-        </ol>
+        <header class="ix-head"><small>${esc(store.name || "")}</small><h2>${esc(rv.ixTitulo || "Índice")}</h2>${rv.ixTexto ? `<p>${hl(rv.ixTexto)}</p>` : ""}</header>
+        ${hero ? `<div class="ix-hero">${hero}</div>` : ""}
+        <ol class="ix-list ${dense ? "dense" : ""}">${groups.map(row).join("")}</ol>
         <footer class="pg-foot">${brand()}</footer>
       </section>`);
     }

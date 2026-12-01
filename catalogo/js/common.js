@@ -365,6 +365,20 @@
   });
 
   /** Logo/ícone: imagem quadrada (encaixada, fundo transparente) em PNG pequeno. */
+  /** Logo em PNG mantendo a proporção e o fundo transparente (para a revista). */
+  U.logoImage = (file, maxW = 640, maxH = 260) => new Promise((ok, fail) => {
+    if (!file.type.startsWith("image/")) return fail(new Error("Escolha um arquivo de imagem."));
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxW / img.width, maxH / img.height);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); ok(c.toDataURL("image/png"));
+    };
+    img.onerror = () => fail(new Error("Não foi possível ler a imagem."));
+    img.src = URL.createObjectURL(file);
+  });
   U.squareIcon = (file, size = 192) => new Promise((ok, fail) => {
     if (!file.type.startsWith("image/")) return fail(new Error("Escolha um arquivo de imagem."));
     if (file.size > 8 * 1024 * 1024) return fail(new Error("Imagem muito grande (máximo 8 MB)."));

@@ -524,7 +524,11 @@
     beneficios: [["escudo", "Qualidade comprovada"], ["diamante", "Design moderno"], ["ciclo", "Praticidade que facilita"], ["caminhao", "Entrega para todo o Brasil"]],
     mostrarBeneficios: true, indice: true, porPagina: 6, etiqueta: "pilula", ordem: "categoria",
     campos: { codigo: true, preco: true, caixa: true, descricao: true, cores: true, selos: true },
-    contracapa: true, ccTitulo: "Faça seu pedido", ccTexto: "Fale com a gente e receba as condições especiais para a sua loja."
+    contracapa: true, ccTitulo: "Faça seu pedido", ccTexto: "Fale com a gente e receba as condições especiais para a sua loja.",
+    capaLayout: "auto", capaPos: "auto", capaAlinha: "auto", capaEscurecer: 55, capaFoco: "center", tituloTam: 100, corTitulo: "", corDestaque: "",
+    beneficiosEstilo: "auto", logoPos: "auto", logoTam: 100, mostrarNome: true, logo: "",
+    ixTitulo: "Índice", ixTexto: "Navegue pelas categorias e encontre tudo o que *você precisa*.", ixLayout: "auto", ixAlinha: "auto",
+    ixIcones: true, ixNumeros: true, ixBotao: true, ixImagem: "auto", ixFoto: ""
   });
   const PALETAS = [["#ff6a36", "#111827", "#ffffff"], ["#2563eb", "#0b1220", "#ffffff"], ["#16a34a", "#0f2417", "#f7f6f1"], ["#e11d48", "#1c1917", "#fffaf5"],
     ["#7c3aed", "#1e1b4b", "#ffffff"], ["#0891b2", "#082f49", "#f4f8fb"], ["#ca8a04", "#1c1917", "#faf7f0"], ["#f97316", "#ffffff", "#111318"]];
@@ -551,6 +555,15 @@
     for (let i = 0; i < 4; i++) { const bn = (c.beneficios || [])[i] || ["estrela", ""]; $(`#rv-fi${i}`).value = bn[0]; $(`#rv-ft${i}`).value = bn[1]; }
     $$("[data-campo]").forEach((x) => { x.checked = c.campos[x.dataset.campo] !== false; });
     $("#rve-indice").checked = c.indice !== false;
+    segSet("#rve-cl", c.capaLayout || "auto"); segSet("#rve-cpos", c.capaPos || "auto"); segSet("#rve-cal", c.capaAlinha || "auto");
+    segSet("#rve-focus", c.capaFoco || "center"); segSet("#rve-ben-st", c.beneficiosEstilo || "auto");
+    $("#rve-tsize").value = c.tituloTam || 100; $("#rve-dark").value = c.capaEscurecer ?? 55; $("#rve-lsize").value = c.logoTam || 100;
+    $("#rve-tcolors").checked = !!(c.corTitulo || c.corDestaque);
+    $("#rve-c-t1").value = c.corTitulo || "#ffffff"; $("#rve-c-t2").value = c.corDestaque || c.cor || "#ff6a36";
+    $("#rve-lpos").value = c.logoPos || "auto"; $("#rve-lname").checked = c.mostrarNome !== false;
+    $("#rve-ixt").value = c.ixTitulo ?? "Índice"; $("#rve-ixx").value = c.ixTexto ?? "";
+    segSet("#rve-ixl", c.ixLayout || "auto"); segSet("#rve-ixal", c.ixAlinha || "auto"); segSet("#rve-ixim", c.ixImagem || "auto");
+    $("#rve-ixic").checked = c.ixIcones !== false; $("#rve-ixnum").checked = c.ixNumeros !== false; $("#rve-ixbtn").checked = c.ixBotao !== false;
     $("#rve-cc").checked = c.contracapa !== false; $("#rve-cct").value = c.ccTitulo || ""; $("#rve-ccx").value = c.ccTexto || "";
     rvPhoto();
   }
@@ -564,7 +577,13 @@
       mostrarBeneficios: $("#rve-ben").checked,
       beneficios: [0, 1, 2, 3].map((i) => [$(`#rv-fi${i}`).value, $(`#rv-ft${i}`).value.trim()]).filter((x) => x[1]),
       campos: Object.fromEntries($$("[data-campo]").map((x) => [x.dataset.campo, x.checked])),
-      indice: $("#rve-indice").checked, contracapa: $("#rve-cc").checked, ccTitulo: $("#rve-cct").value.trim(), ccTexto: $("#rve-ccx").value.trim()
+      indice: $("#rve-indice").checked, contracapa: $("#rve-cc").checked, ccTitulo: $("#rve-cct").value.trim(), ccTexto: $("#rve-ccx").value.trim(),
+      capaLayout: pick("#rve-cl") || "auto", capaPos: pick("#rve-cpos") || "auto", capaAlinha: pick("#rve-cal") || "auto", capaFoco: pick("#rve-focus") || "center",
+      beneficiosEstilo: pick("#rve-ben-st") || "auto", tituloTam: Number($("#rve-tsize").value), capaEscurecer: Number($("#rve-dark").value),
+      corTitulo: $("#rve-tcolors").checked ? $("#rve-c-t1").value : "", corDestaque: $("#rve-tcolors").checked ? $("#rve-c-t2").value : "",
+      logoPos: $("#rve-lpos").value, logoTam: Number($("#rve-lsize").value), mostrarNome: $("#rve-lname").checked,
+      ixTitulo: $("#rve-ixt").value.trim(), ixTexto: $("#rve-ixx").value.trim(), ixLayout: pick("#rve-ixl") || "auto", ixAlinha: pick("#rve-ixal") || "auto",
+      ixIcones: $("#rve-ixic").checked, ixNumeros: $("#rve-ixnum").checked, ixBotao: $("#rve-ixbtn").checked, ixImagem: pick("#rve-ixim") || "auto"
     };
   }
   function rvPhoto() {
@@ -573,6 +592,13 @@
     $("#rv-photo-txt").hidden = !!src;
     $("#rv-photo-del").hidden = !rvCfg.capa;
     $("#rve-ben-box").hidden = !$("#rve-ben").checked;
+    $("#rv-logo-img").hidden = !(rvCfg.logo || store.logo); if (rvCfg.logo || store.logo) $("#rv-logo-img").src = rvCfg.logo || store.logo;
+    $("#rv-logo-txt").hidden = !!(rvCfg.logo || store.logo); $("#rv-logo-del").hidden = !rvCfg.logo;
+    $("#rv-ixfoto-img").hidden = !rvCfg.ixFoto; if (rvCfg.ixFoto) $("#rv-ixfoto-img").src = rvCfg.ixFoto; $("#rv-ixfoto-txt").hidden = !!rvCfg.ixFoto;
+    $("#rve-ixfoto-box").hidden = (($("#rve-ixim [aria-pressed=true]") || {}).dataset || {}).v !== "foto";
+    $("#rve-ix-box").hidden = !$("#rve-indice").checked;
+    $("#rve-tcolors-box").hidden = !$("#rve-tcolors").checked;
+    $("#rve-tsize-o").textContent = `${$("#rve-tsize").value}%`; $("#rve-dark-o").textContent = `${$("#rve-dark").value}%`; $("#rve-lsize-o").textContent = `${$("#rve-lsize").value}%`;
   }
   function rvPush() {
     clearTimeout(rvTimer);
@@ -598,7 +624,7 @@
     const b = e.target.closest("[data-pal]"); if (!b) return;
     const [a, c2, f] = PALETAS[b.dataset.pal]; $("#rve-cor").value = a; $("#rve-cor2").value = c2; $("#rve-fundo").value = f; rvPush();
   });
-  ["#rve-tema", "#rve-per", "#rve-tag", "#rve-ordem"].forEach((sel) => $(sel).addEventListener("click", (e) => {
+  ["#rve-cl", "#rve-cpos", "#rve-cal", "#rve-focus", "#rve-ben-st", "#rve-ixl", "#rve-ixal", "#rve-ixim", "#rve-tema", "#rve-per", "#rve-tag", "#rve-ordem"].forEach((sel) => $(sel).addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return; segSet(sel, b.dataset.v); rvPush();
   }));
   $("#rve-form").addEventListener("input", rvPush);
@@ -611,9 +637,22 @@
     e.target.value = "";
   });
   $("#rv-photo-del").onclick = () => { delete rvCfg.capa; rvPush(); };
+  $("#rv-logo").onclick = () => $("#rv-logo-file").click();
+  $("#rv-logo-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { rvCfg.logo = await U.logoImage(f, 640, 260); rvPush(); } catch (err) { toast(err.message, "err"); }
+    e.target.value = "";
+  });
+  $("#rv-logo-del").onclick = () => { rvCfg.logo = ""; rvPush(); };
+  $("#rv-ixfoto").onclick = () => $("#rv-ixfoto-file").click();
+  $("#rv-ixfoto-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { rvCfg.ixFoto = await U.compressImage(f, 900, 0.78); segSet("#rve-ixim", "foto"); rvPush(); } catch (err) { toast(err.message, "err"); }
+    e.target.value = "";
+  });
   $("#rve-reset").onclick = async () => {
     if (!(await U.ask({ title: "Restaurar o padrão?", text: "Volta o estilo, as cores e os textos da revista para o padrão. A foto da capa é mantida.", ok: "Restaurar" }))) return;
-    const capa = rvCfg.capa; rvCfg = { ...RV_DEF(), ...(capa ? { capa } : {}) }; rvFill(rvCfg); rvPush();
+    const { capa, logo, ixFoto } = rvCfg; rvCfg = { ...RV_DEF(), ...(capa ? { capa } : {}), logo: logo || "", ixFoto: ixFoto || "" }; rvFill(rvCfg); rvPush();
   };
   $("#rve-toggle").onclick = () => { const on = $("#rve-prev").classList.toggle("show"); $("#rve-toggle").textContent = on ? "Editar" : "Ver prévia"; };
   $("#rve-close").onclick = async () => {

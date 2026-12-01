@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612011500">
+<link rel="stylesheet" href="css/app.css?v=202612011800">
 </head>
 <body>
 <header class="topbar">
@@ -366,6 +366,7 @@
           </div>
         </details>
         <details open><summary>Capa</summary>
+          <h4 class="rve-sub" style="margin-top:0">Textos</h4>
           <div class="row">
             <div class="field"><label for="rv-t1">Título</label><input id="rv-t1" maxlength="16" placeholder="CATÁLOGO"></div>
             <div class="field"><label for="rv-t2">Destaque</label><input id="rv-t2" maxlength="16" placeholder="GERAL"></div>
@@ -383,8 +384,63 @@
             </div>
             <input type="file" id="rv-photo-file" accept="image/*" hidden>
           </div>
+          <h4 class="rve-sub">Layout da capa</h4>
+          <div class="rve-layouts" id="rve-cl" role="radiogroup" aria-label="Layout da capa">
+            <button type="button" data-v="auto" class="ly ly-auto"><i></i><b>Do estilo</b></button>
+            <button type="button" data-v="full" class="ly ly-full"><i></i><b>Foto cheia</b></button>
+            <button type="button" data-v="top" class="ly ly-top"><i></i><b>Foto em cima</b></button>
+            <button type="button" data-v="split" class="ly ly-split"><i></i><b>Dividida</b></button>
+            <button type="button" data-v="cor" class="ly ly-cor"><i></i><b>Só cor</b></button>
+          </div>
+          <label style="margin-top:12px">Posição do título</label><div class="seg" id="rve-cpos" role="radiogroup" aria-label="Posição do título"><button type="button" data-v="auto">Auto</button><button type="button" data-v="top">Topo</button><button type="button" data-v="center">Centro</button><button type="button" data-v="bottom">Base</button></div>
+          <label style="margin-top:12px">Alinhamento</label><div class="seg" id="rve-cal" role="radiogroup" aria-label="Alinhamento"><button type="button" data-v="auto">Auto</button><button type="button" data-v="left">Esquerda</button><button type="button" data-v="center">Centro</button><button type="button" data-v="right">Direita</button></div>
+          <div class="rve-range"><label for="rve-tsize">Tamanho do título <output id="rve-tsize-o"></output></label><input type="range" id="rve-tsize" min="55" max="145" step="5"></div>
+          <label class="check"><input type="checkbox" id="rve-tcolors"> Escolher as cores do título</label>
+          <div class="rve-colors two" id="rve-tcolors-box"><label>Título<input type="color" id="rve-c-t1"></label><label>Destaque<input type="color" id="rve-c-t2"></label></div>
+          <div class="rve-range"><label for="rve-dark">Escurecer a foto <output id="rve-dark-o"></output></label><input type="range" id="rve-dark" min="0" max="90" step="5"></div>
+          <label style="margin-top:12px">Enquadrar a foto pelo</label><div class="seg" id="rve-focus" role="radiogroup" aria-label="Enquadrar a foto pelo"><button type="button" data-v="top">Topo</button><button type="button" data-v="center">Centro</button><button type="button" data-v="bottom">Base</button></div>
+          <h4 class="rve-sub">Logo</h4>
+          <div class="rv-photo-row">
+            <button type="button" class="rv-logo" id="rv-logo"><img id="rv-logo-img" alt="" hidden><span id="rv-logo-txt">Sem logo</span></button>
+            <div><p class="hint" style="margin:0 0 8px">Envie o logo para a revista (PNG com fundo transparente fica melhor; pode ser horizontal). Sem enviar, usa o logo da loja.</p>
+              <label class="btn sm" for="rv-logo-file" style="margin:0">Enviar logo</label>
+              <button type="button" class="btn sm ghost danger" id="rv-logo-del" hidden>Usar o da loja</button></div>
+          </div>
+          <input type="file" id="rv-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+          <div class="field" style="margin-top:10px"><label for="rve-lpos">Posição do logo na capa</label>
+            <select id="rve-lpos"><option value="auto">Do estilo</option><option value="topo-esq">Topo, à esquerda</option><option value="topo-centro">Topo, no centro</option><option value="topo-dir">Topo, à direita</option><option value="base-esq">Embaixo, à esquerda</option><option value="base-centro">Embaixo, no centro</option><option value="base-dir">Embaixo, à direita</option><option value="oculto">Não mostrar na capa</option></select></div>
+          <div class="rve-range"><label for="rve-lsize">Tamanho do logo <output id="rve-lsize-o"></output></label><input type="range" id="rve-lsize" min="60" max="220" step="10"></div>
+          <label class="check"><input type="checkbox" id="rve-lname"> Mostrar o nome da loja ao lado do logo</label>
+          <h4 class="rve-sub">Benefícios</h4>
           <label class="check"><input type="checkbox" id="rve-ben"> Mostrar benefícios na capa</label>
+          <label style="margin-top:12px">Benefícios aparecem como</label><div class="seg" id="rve-ben-st" role="radiogroup" aria-label="Benefícios aparecem como"><button type="button" data-v="auto">Do estilo</button><button type="button" data-v="chips">Cartões em linha</button><button type="button" data-v="lista">Lista</button></div>
           <div class="rv-feats" id="rve-ben-box"><div class="rv-feat"><select id="rv-fi0" aria-label="Ícone do benefício 1"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft0" maxlength="34" placeholder="Benefício 1" aria-label="Texto do benefício 1"></div><div class="rv-feat"><select id="rv-fi1" aria-label="Ícone do benefício 2"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft1" maxlength="34" placeholder="Benefício 2" aria-label="Texto do benefício 2"></div><div class="rv-feat"><select id="rv-fi2" aria-label="Ícone do benefício 3"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft2" maxlength="34" placeholder="Benefício 3" aria-label="Texto do benefício 3"></div><div class="rv-feat"><select id="rv-fi3" aria-label="Ícone do benefício 4"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft3" maxlength="34" placeholder="Benefício 4" aria-label="Texto do benefício 4"></div></div>
+        </details>
+        <details open><summary>Índice</summary>
+          <label class="check"><input type="checkbox" id="rve-indice"> Mostrar a página de índice</label>
+          <div id="rve-ix-box">
+            <div class="field" style="margin-top:10px"><label for="rve-ixt">Título</label><input id="rve-ixt" maxlength="30" placeholder="Índice"></div>
+            <div class="field"><label for="rve-ixx">Texto</label><input id="rve-ixx" maxlength="120" placeholder="Navegue pelas categorias e encontre tudo o que *você precisa*."></div>
+            <label>Formato</label>
+            <div class="rve-layouts" id="rve-ixl" role="radiogroup" aria-label="Formato do índice">
+              <button type="button" data-v="auto" class="ly ly-auto"><i></i><b>Do estilo</b></button>
+              <button type="button" data-v="lista" class="ly ix-lista"><i></i><b>Lista</b></button>
+              <button type="button" data-v="duas" class="ly ix-duas"><i></i><b>2 colunas</b></button>
+              <button type="button" data-v="cards" class="ly ix-cards"><i></i><b>Cartões com foto</b></button>
+            </div>
+            <label style="margin-top:12px">Alinhamento do título</label><div class="seg" id="rve-ixal" role="radiogroup" aria-label="Alinhamento do título"><button type="button" data-v="auto">Auto</button><button type="button" data-v="left">Esquerda</button><button type="button" data-v="center">Centro</button></div>
+            <div class="rve-checks" style="margin-top:10px">
+              <label class="check"><input type="checkbox" id="rve-ixic"> Ícones</label>
+              <label class="check"><input type="checkbox" id="rve-ixnum"> Nº da página</label>
+              <label class="check"><input type="checkbox" id="rve-ixbtn"> Botão "Ver"</label>
+            </div>
+            <label style="margin-top:12px">Imagem de destaque</label><div class="seg" id="rve-ixim" role="radiogroup" aria-label="Imagem de destaque"><button type="button" data-v="auto">Foto de um produto</button><button type="button" data-v="foto">Minha foto</button><button type="button" data-v="nenhuma">Nenhuma</button></div>
+            <div class="rv-photo-row" id="rve-ixfoto-box" style="margin-top:10px">
+              <button type="button" class="rv-photo" id="rv-ixfoto"><img id="rv-ixfoto-img" alt="" hidden><span id="rv-ixfoto-txt">Sem foto</span></button>
+              <div><label class="btn sm" for="rv-ixfoto-file" style="margin:0">Escolher foto</label><p class="hint">Aparece ao lado das categorias no formato "Lista".</p></div>
+            </div>
+            <input type="file" id="rv-ixfoto-file" accept="image/*" hidden>
+          </div>
         </details>
         <details open><summary>Páginas de produtos</summary>
           <label>Produtos por página</label>
@@ -402,7 +458,6 @@
             <label class="check"><input type="checkbox" data-campo="cores"> Cores</label>
             <label class="check"><input type="checkbox" data-campo="selos"> Novo / Promo</label>
           </div>
-          <label class="check" style="margin-top:10px"><input type="checkbox" id="rve-indice"> Página de índice com as categorias</label>
         </details>
         <details open><summary>Contracapa</summary>
           <label class="check"><input type="checkbox" id="rve-cc"> Mostrar contracapa com os contatos da loja</label>
@@ -511,10 +566,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612011500"></script>
-<script src="js/db.js?v=202612011500"></script>
-<script src="js/common.js?v=202612011500"></script>
-<script src="js/pix.js?v=202612011500"></script>
-<script src="js/painel.js?v=202612011500"></script>
+<script src="config.js?v=202612011800"></script>
+<script src="js/db.js?v=202612011800"></script>
+<script src="js/common.js?v=202612011800"></script>
+<script src="js/pix.js?v=202612011800"></script>
+<script src="js/painel.js?v=202612011800"></script>
 </body>
 </html>
