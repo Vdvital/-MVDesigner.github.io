@@ -278,3 +278,28 @@ O endereço `revista.html?loja=SEU-ENDERECO` mostra o catálogo como uma revista
 - link **📖 Catálogo em revista** no topo do catálogo, para os clientes.
 
 **Dica de cadastro:** use a descrição do produto para as linhas de detalhe, separando com ponto e vírgula. Exemplo: `NCM: 3924.10.00; MEDIDAS: 30X120CM`.
+
+### Personalização da revista (editor com prévia ao vivo)
+
+No painel da loja, aba **Compartilhar**, o botão **🎨 Personalizar revista** abre o editor. A prévia ao lado mostra a capa, o índice, as 2 primeiras páginas de produtos e a contracapa.
+
+O que dá para mudar:
+
+- **Estilo:** Moderno (padrão), Minimal, Bloco ou Ondas.
+- **Cores e fontes:**
+  - cor principal, cor de apoio e fundo das páginas;
+  - 8 combinações prontas;
+  - fonte dos títulos e fonte dos textos (Montserrat, Poppins, Sora, DM Sans, Playfair ou Bebas Neue).
+- **Capa:**
+  - título, destaque, ano ou edição, frase (*destaque*) e slogan;
+  - foto;
+  - até 4 benefícios com ícone, que também podem ficar escondidos.
+- **Páginas de produtos:**
+  - 4, 6 ou 9 produtos por página;
+  - etiqueta de preço em pílula, faixa ou só texto;
+  - ordem por categoria ou por nome;
+  - o que mostrar: código, preço, caixa, descrição, cores, Novo/Promo;
+  - índice ligado ou desligado.
+- **Contracapa:** título e texto, com o WhatsApp, o Instagram e o link do catálogo.
+
+Tudo fica salvo em `store.revista`.

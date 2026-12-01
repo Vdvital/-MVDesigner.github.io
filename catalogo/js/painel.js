@@ -516,53 +516,119 @@
     try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link do orçamento copiado."); } catch { prompt("Copie o link:", b.dataset.copy); }
   });
 
-  /* ---------- revista do catálogo ---------- */
+  /* ---------- revista do catálogo (editor com prévia ao vivo) ---------- */
   const rvLink = `${new URL("revista.html", location.href).href}?loja=${encodeURIComponent(me.slug)}`;
-  const RV_DEF = { titulo1: "CATÁLOGO", titulo2: "GERAL", ano: String(new Date().getFullYear()), frase: "Soluções que transformam sua *vida*, todos os dias.", slogan: "",
-    beneficios: [["escudo", "Qualidade comprovada"], ["diamante", "Design moderno"], ["ciclo", "Praticidade que facilita"], ["caminhao", "Entrega para todo o Brasil"]] };
-  let rvCapa = (store.revista && store.revista.capa) || "";
+  const RV_DEF = () => ({
+    tema: "moderno", cor: store.accent || "#ff6a36", cor2: "#111827", fundo: "#ffffff", fonteTitulo: "montserrat", fonteTexto: "montserrat",
+    titulo1: "CATÁLOGO", titulo2: "GERAL", ano: String(new Date().getFullYear()), frase: "Soluções que transformam sua *vida*, todos os dias.", slogan: "",
+    beneficios: [["escudo", "Qualidade comprovada"], ["diamante", "Design moderno"], ["ciclo", "Praticidade que facilita"], ["caminhao", "Entrega para todo o Brasil"]],
+    mostrarBeneficios: true, indice: true, porPagina: 6, etiqueta: "pilula", ordem: "categoria",
+    campos: { codigo: true, preco: true, caixa: true, descricao: true, cores: true, selos: true },
+    contracapa: true, ccTitulo: "Faça seu pedido", ccTexto: "Fale com a gente e receba as condições especiais para a sua loja."
+  });
+  const PALETAS = [["#ff6a36", "#111827", "#ffffff"], ["#2563eb", "#0b1220", "#ffffff"], ["#16a34a", "#0f2417", "#f7f6f1"], ["#e11d48", "#1c1917", "#fffaf5"],
+    ["#7c3aed", "#1e1b4b", "#ffffff"], ["#0891b2", "#082f49", "#f4f8fb"], ["#ca8a04", "#1c1917", "#faf7f0"], ["#f97316", "#ffffff", "#111318"]];
+  let rvCfg = null, rvReady = false, rvTimer = 0;
   $("#rv-open").href = rvLink;
   $("#rv-pdf").href = `${rvLink}&imprimir=1`;
   $("#rv-share").href = `https://wa.me/?text=${encodeURIComponent(`Confira o nosso catálogo${store.name ? " *" + store.name + "*" : ""}: ${rvLink}`)}`;
   $("#rv-copy").onclick = async () => { try { await navigator.clipboard.writeText(rvLink); toast("Link da revista copiado."); } catch { prompt("Copie o link da revista:", rvLink); } };
   function rvPriceHint() {
     $("#rv-price-hint").textContent = store.mostrarPrecos
-      ? "Os preços aparecem para todos (opção \"Mostrar preços para os clientes\" está em Sim)."
-      : "Para você e a sua equipe a revista sai com os preços. Para o cliente ela sai sem preços, a não ser que você ligue \"Mostrar preços para os clientes\".";
+      ? "Os preços aparecem para todos (\"Mostrar preços para os clientes\" está em Sim)."
+      : "Para você e a sua equipe a revista sai com os preços. Para o cliente sai sem preços, a não ser que você ligue \"Mostrar preços para os clientes\".";
   }
-  function rvLoad() {
-    const r = { ...RV_DEF, ...(store.revista || {}) };
-    $("#rv-t1").value = r.titulo1 || ""; $("#rv-t2").value = r.titulo2 || ""; $("#rv-ano").value = r.ano || "";
-    $("#rv-frase").value = r.frase || ""; $("#rv-slogan").value = r.slogan || "";
-    for (let i = 0; i < 4; i++) { const b = (r.beneficios || [])[i] || ["estrela", ""]; $(`#rv-fi${i}`).value = b[0]; $(`#rv-ft${i}`).value = b[1]; }
-    rvPhoto(); rvPriceHint();
+  rvPriceHint();
+  const dlgRv = $("#dlg-rv");
+  const segSet = (sel, v) => $$(`${sel} [data-v]`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+  function rvFill(c) {
+    segSet("#rve-tema", c.tema); segSet("#rve-per", c.porPagina); segSet("#rve-tag", c.etiqueta); segSet("#rve-ordem", c.ordem);
+    $("#rve-cor").value = c.cor; $("#rve-cor2").value = c.cor2; $("#rve-fundo").value = c.fundo;
+    $("#rve-ft").value = c.fonteTitulo; $("#rve-fx").value = c.fonteTexto;
+    $("#rv-t1").value = c.titulo1 || ""; $("#rv-t2").value = c.titulo2 || ""; $("#rv-ano").value = c.ano || "";
+    $("#rv-frase").value = c.frase || ""; $("#rv-slogan").value = c.slogan || "";
+    $("#rve-ben").checked = c.mostrarBeneficios !== false;
+    for (let i = 0; i < 4; i++) { const bn = (c.beneficios || [])[i] || ["estrela", ""]; $(`#rv-fi${i}`).value = bn[0]; $(`#rv-ft${i}`).value = bn[1]; }
+    $$("[data-campo]").forEach((x) => { x.checked = c.campos[x.dataset.campo] !== false; });
+    $("#rve-indice").checked = c.indice !== false;
+    $("#rve-cc").checked = c.contracapa !== false; $("#rve-cct").value = c.ccTitulo || ""; $("#rve-ccx").value = c.ccTexto || "";
+    rvPhoto();
+  }
+  function rvRead() {
+    const pick = (sel) => ($(`${sel} [aria-pressed="true"]`) || {}).dataset?.v;
+    return {
+      ...rvCfg,
+      tema: pick("#rve-tema") || "moderno", porPagina: Number(pick("#rve-per") || 6), etiqueta: pick("#rve-tag") || "pilula", ordem: pick("#rve-ordem") || "categoria",
+      cor: $("#rve-cor").value, cor2: $("#rve-cor2").value, fundo: $("#rve-fundo").value, fonteTitulo: $("#rve-ft").value, fonteTexto: $("#rve-fx").value,
+      titulo1: $("#rv-t1").value.trim(), titulo2: $("#rv-t2").value.trim(), ano: $("#rv-ano").value.trim(), frase: $("#rv-frase").value.trim(), slogan: $("#rv-slogan").value.trim(),
+      mostrarBeneficios: $("#rve-ben").checked,
+      beneficios: [0, 1, 2, 3].map((i) => [$(`#rv-fi${i}`).value, $(`#rv-ft${i}`).value.trim()]).filter((x) => x[1]),
+      campos: Object.fromEntries($$("[data-campo]").map((x) => [x.dataset.campo, x.checked])),
+      indice: $("#rve-indice").checked, contracapa: $("#rve-cc").checked, ccTitulo: $("#rve-cct").value.trim(), ccTexto: $("#rve-ccx").value.trim()
+    };
   }
   function rvPhoto() {
-    const src = rvCapa || store.cover || "";
+    const src = rvCfg.capa || store.cover || "";
     $("#rv-photo-img").hidden = !src; if (src) $("#rv-photo-img").src = src;
-    $("#rv-photo-txt").hidden = !!src; $("#rv-photo-txt").textContent = "Sem foto (fundo na cor da loja)";
-    $("#rv-photo-del").hidden = !rvCapa;
+    $("#rv-photo-txt").hidden = !!src;
+    $("#rv-photo-del").hidden = !rvCfg.capa;
+    $("#rve-ben-box").hidden = !$("#rve-ben").checked;
   }
+  function rvPush() {
+    clearTimeout(rvTimer);
+    rvTimer = setTimeout(() => {
+      rvCfg = rvRead(); rvPhoto();
+      if (rvReady) $("#rve-frame").contentWindow.postMessage({ type: "rv-preview", rv: rvCfg }, location.origin);
+    }, 120);
+  }
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "rv-ready") return;
+    rvReady = true; rvPush();
+  });
+  $("#rv-edit").onclick = () => {
+    rvCfg = { ...RV_DEF(), ...(store.revista || {}) };
+    rvCfg.campos = { ...RV_DEF().campos, ...((store.revista && store.revista.campos) || {}) };
+    rvFill(rvCfg);
+    rvReady = false; $("#rve-frame").src = `${rvLink}&editor=1&t=${Date.now()}`;
+    $("#rve-prev").classList.remove("show");
+    dlgRv.showModal();
+  };
+  $("#rve-pal").innerHTML = PALETAS.map((p, i) => `<button type="button" data-pal="${i}" title="Combinação ${i + 1}" style="--a:${p[0]};--b:${p[1]};--c:${p[2]}"><i></i><i></i><i></i></button>`).join("");
+  $("#rve-pal").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pal]"); if (!b) return;
+    const [a, c2, f] = PALETAS[b.dataset.pal]; $("#rve-cor").value = a; $("#rve-cor2").value = c2; $("#rve-fundo").value = f; rvPush();
+  });
+  ["#rve-tema", "#rve-per", "#rve-tag", "#rve-ordem"].forEach((sel) => $(sel).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]"); if (!b) return; segSet(sel, b.dataset.v); rvPush();
+  }));
+  $("#rve-form").addEventListener("input", rvPush);
+  $("#rve-form").addEventListener("change", rvPush);
+  $("#rve-form").addEventListener("submit", (e) => e.preventDefault());
   $("#rv-photo").onclick = () => $("#rv-photo-file").click();
   $("#rv-photo-file").addEventListener("change", async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { rvCapa = await U.compressImage(f, 1300, 0.74); rvPhoto(); $("#rv-dirty").hidden = false; } catch (err) { toast(err.message, "err"); }
+    try { rvCfg.capa = await U.compressImage(f, 1300, 0.74); rvPush(); } catch (err) { toast(err.message, "err"); }
     e.target.value = "";
   });
-  $("#rv-photo-del").onclick = () => { rvCapa = ""; rvPhoto(); $("#rv-dirty").hidden = false; };
-  $("#rv-form").addEventListener("input", () => { $("#rv-dirty").hidden = false; });
-  $("#rv-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  $("#rv-photo-del").onclick = () => { delete rvCfg.capa; rvPush(); };
+  $("#rve-reset").onclick = async () => {
+    if (!(await U.ask({ title: "Restaurar o padrão?", text: "Volta o estilo, as cores e os textos da revista para o padrão. A foto da capa é mantida.", ok: "Restaurar" }))) return;
+    const capa = rvCfg.capa; rvCfg = { ...RV_DEF(), ...(capa ? { capa } : {}) }; rvFill(rvCfg); rvPush();
+  };
+  $("#rve-toggle").onclick = () => { const on = $("#rve-prev").classList.toggle("show"); $("#rve-toggle").textContent = on ? "Editar" : "Ver prévia"; };
+  $("#rve-close").onclick = async () => {
+    const changed = JSON.stringify(rvRead()) !== JSON.stringify({ ...RV_DEF(), ...(store.revista || {}), campos: { ...RV_DEF().campos, ...((store.revista && store.revista.campos) || {}) } });
+    if (changed && !(await U.ask({ title: "Sair sem salvar?", text: "As mudanças na revista serão perdidas.", ok: "Sair sem salvar", danger: true }))) return;
+    dlgRv.close();
+  };
+  dlgRv.addEventListener("cancel", (e) => { e.preventDefault(); $("#rve-close").click(); });
+  $("#rve-save").onclick = async () => {
     const prev = store.revista;
-    store.revista = {
-      titulo1: $("#rv-t1").value.trim() || RV_DEF.titulo1, titulo2: $("#rv-t2").value.trim(), ano: $("#rv-ano").value.trim(),
-      frase: $("#rv-frase").value.trim(), slogan: $("#rv-slogan").value.trim(),
-      beneficios: [0, 1, 2, 3].map((i) => [$(`#rv-fi${i}`).value, $(`#rv-ft${i}`).value.trim()]).filter((b) => b[1]),
-      ...(rvCapa ? { capa: rvCapa } : {})
-    };
-    if (await save("Capa da revista salva!")) $("#rv-dirty").hidden = true; else store.revista = prev;
-  });
-  rvLoad();
+    store.revista = rvRead();
+    const btn = $("#rve-save"); btn.disabled = true;
+    if (await save("Revista salva!")) dlgRv.close(); else store.revista = prev;
+    btn.disabled = false;
+  };
 
   /* ---------- mostrar preços para os clientes (Sim/Não) ---------- */
   function paintShowPrices() {
