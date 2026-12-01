@@ -258,3 +258,23 @@ No painel da loja, aba **Minha loja**, o cartão **Mostrar preços para os clien
 - Os preços públicos ficam em `store.precosPublicos`, no documento público do catálogo. Eles são refeitos sempre que a loja salva ou muda o fator.
 - Com "Não", esse campo é apagado.
 - O modo apresentação da equipe continua sem preços.
+
+## Revista do catálogo (apresentação e PDF)
+
+O endereço `revista.html?loja=SEU-ENDERECO` mostra o catálogo como uma revista em páginas A4:
+
+- **Capa:** foto, título grande com destaque na cor da loja, ano, frase, até 4 benefícios com ícones, logo e slogan.
+- **Índice:** todas as categorias com ícone automático, o número da página e o botão **Veja mais**, que leva até a categoria.
+- **Páginas de produtos:** 6 por página, com foto, nome, código, preço, caixa e as linhas da descrição (medidas, NCM etc.). Também mostram cores, Novidade e Promoção. As novidades vêm primeiro.
+
+**Quem vê preços na revista:** segue a mesma regra do catálogo. A equipe logada vê os preços. O cliente só vê se a opção "Mostrar preços para os clientes" estiver em Sim. Com `&apresentacao=1` ou `&precos=0`, a revista sai sem preços.
+
+**Baixar em PDF:** o botão **Baixar PDF** abre a janela de impressão. Lá, escolha *Salvar como PDF* e o tamanho A4.
+
+**Onde personalizar:** no painel da loja, aba **Compartilhar**, cartão **📖 Revista do catálogo**, em **Personalizar a capa**. Os dados ficam em `store.revista`.
+
+**Atalhos:**
+- botão **📖 Revista** na barra da equipe dentro do catálogo;
+- link **📖 Catálogo em revista** no topo do catálogo, para os clientes.
+
+**Dica de cadastro:** use a descrição do produto para as linhas de detalhe, separando com ponto e vírgula. Exemplo: `NCM: 3924.10.00; MEDIDAS: 30X120CM`.

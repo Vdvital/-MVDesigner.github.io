@@ -46,6 +46,7 @@
     mode.textContent = presentation ? "Mostrar preços" : "Ver como o cliente";
     mode.href = presentation ? pageUrl() : pageUrl("&apresentacao=1");
     $("#staff-copy").hidden = false;
+    $("#staff-rv").hidden = false; $("#staff-rv").href = `revista.html?loja=${encodeURIComponent(slug)}${presentation ? "&apresentacao=1" : ""}`;
     if (store.mostrarPrecos) $("#staff-copy").textContent = "Copiar link do catálogo";
     $("#staff-copy").onclick = async () => {
       const link = pageUrl();
@@ -141,7 +142,8 @@
   const waLink = (text, num = wa) => `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
   $("#hero-links").innerHTML =
     (wa ? `<a href="${waLink("Olá! Vi o catálogo e gostaria de fazer um pedido.")}" target="_blank" rel="noopener">WhatsApp</a>` : "") +
-    (store.instagram ? `<a href="https://instagram.com/${encodeURIComponent(store.instagram)}" target="_blank" rel="noopener">@${esc(store.instagram)}</a>` : "");
+    (store.instagram ? `<a href="https://instagram.com/${encodeURIComponent(store.instagram)}" target="_blank" rel="noopener">@${esc(store.instagram)}</a>` : "") +
+    `<a href="revista.html?loja=${encodeURIComponent(slug)}${presentation ? "&apresentacao=1" : ""}">📖 Catálogo em revista</a>`;
   if (wa) { const f = $("#wa-float"); f.hidden = false; f.href = waLink("Olá! Vi o catálogo e tenho uma dúvida."); }
 
   /* ---------- preço ---------- */

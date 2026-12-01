@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202611241800">
+<link rel="stylesheet" href="css/app.css?v=202612011200">
 </head>
 <body>
 <header class="topbar">
@@ -314,6 +314,51 @@
         <a class="btn" style="width:100%" id="share-wa" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
         <button type="button" class="btn primary" style="width:100%;margin-top:8px" data-renew-pix>Renovar plano com Pix</button>
       </section>
+
+      <!-- REVISTA -->
+      <section class="card rv-card" aria-labelledby="rv-title">
+        <div class="min-head">
+          <div><h2 id="rv-title">📖 Revista do catálogo</h2><p class="sub">Seu catálogo em formato de revista: capa, índice com as categorias e páginas com 6 produtos, código, preço e caixa. Para apresentar ao cliente ou baixar em PDF.</p></div>
+        </div>
+        <div class="rv-go">
+          <a class="btn primary" id="rv-open" target="_blank" rel="noopener">Abrir revista ↗</a>
+          <a class="btn" id="rv-pdf" target="_blank" rel="noopener">Baixar PDF</a>
+          <button type="button" class="btn" id="rv-copy">Copiar link</button>
+          <a class="btn wa" id="rv-share" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <p class="hint" id="rv-price-hint"></p>
+        <details class="rv-edit">
+          <summary>Personalizar a capa</summary>
+          <form id="rv-form">
+            <div class="row">
+              <div class="field"><label for="rv-t1">Título</label><input id="rv-t1" maxlength="14" placeholder="CATÁLOGO"></div>
+              <div class="field"><label for="rv-t2">Destaque (na cor da loja)</label><input id="rv-t2" maxlength="14" placeholder="GERAL"></div>
+              <div class="field rv-ano"><label for="rv-ano">Ano</label><input id="rv-ano" maxlength="6" inputmode="numeric" placeholder="2026"></div>
+            </div>
+            <div class="field"><label for="rv-frase">Frase da capa</label><input id="rv-frase" maxlength="90" placeholder="Soluções que transformam sua *vida*, todos os dias.">
+              <p class="hint">Coloque entre *asteriscos* a parte que fica na cor da loja.</p></div>
+            <div class="field"><label for="rv-slogan">Slogan (embaixo do nome da loja)</label><input id="rv-slogan" maxlength="80" placeholder="Qualidade, inovação e confiança"></div>
+            <label>Benefícios na capa (até 4)</label>
+            <div class="rv-feats">
+              <div class="rv-feat"><select id="rv-fi0" aria-label="Ícone do benefício 1"><option value="escudo">Escudo (qualidade)</option><option value="diamante">Diamante (design)</option><option value="ciclo">Setas (praticidade)</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão (entrega)</option><option value="estrela">Estrela</option><option value="preco">Etiqueta (preço)</option><option value="suporte">Fone (atendimento)</option></select><input id="rv-ft0" maxlength="34" aria-label="Texto do benefício 1"></div>
+              <div class="rv-feat"><select id="rv-fi1" aria-label="Ícone do benefício 2"><option value="escudo">Escudo (qualidade)</option><option value="diamante">Diamante (design)</option><option value="ciclo">Setas (praticidade)</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão (entrega)</option><option value="estrela">Estrela</option><option value="preco">Etiqueta (preço)</option><option value="suporte">Fone (atendimento)</option></select><input id="rv-ft1" maxlength="34" aria-label="Texto do benefício 2"></div>
+              <div class="rv-feat"><select id="rv-fi2" aria-label="Ícone do benefício 3"><option value="escudo">Escudo (qualidade)</option><option value="diamante">Diamante (design)</option><option value="ciclo">Setas (praticidade)</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão (entrega)</option><option value="estrela">Estrela</option><option value="preco">Etiqueta (preço)</option><option value="suporte">Fone (atendimento)</option></select><input id="rv-ft2" maxlength="34" aria-label="Texto do benefício 3"></div>
+              <div class="rv-feat"><select id="rv-fi3" aria-label="Ícone do benefício 4"><option value="escudo">Escudo (qualidade)</option><option value="diamante">Diamante (design)</option><option value="ciclo">Setas (praticidade)</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão (entrega)</option><option value="estrela">Estrela</option><option value="preco">Etiqueta (preço)</option><option value="suporte">Fone (atendimento)</option></select><input id="rv-ft3" maxlength="34" aria-label="Texto do benefício 4"></div>
+            </div>
+            <div class="field" style="margin-top:12px">
+              <label>Foto da capa</label>
+              <div class="rv-photo-row">
+                <button type="button" class="rv-photo" id="rv-photo"><img id="rv-photo-img" alt="" hidden><span id="rv-photo-txt">Usar a capa do catálogo</span></button>
+                <div><p class="hint" style="margin:0 0 8px">Uma foto vertical e bonita de um produto em uso fica ótima (ex.: 1200 × 1700 px).</p>
+                  <label class="btn sm" for="rv-photo-file" style="margin:0">Escolher foto</label>
+                  <button type="button" class="btn sm ghost danger" id="rv-photo-del" hidden>Remover</button></div>
+              </div>
+              <input type="file" id="rv-photo-file" accept="image/*" hidden>
+            </div>
+            <div class="save-row"><span class="dirty" id="rv-dirty" hidden>Alterações não salvas</span><button class="btn primary">Salvar capa da revista</button></div>
+          </form>
+        </details>
+      </section>
   </div>
 </main>
 
@@ -412,10 +457,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202611241800"></script>
-<script src="js/db.js?v=202611241800"></script>
-<script src="js/common.js?v=202611241800"></script>
-<script src="js/pix.js?v=202611241800"></script>
-<script src="js/painel.js?v=202611241800"></script>
+<script src="config.js?v=202612011200"></script>
+<script src="js/db.js?v=202612011200"></script>
+<script src="js/common.js?v=202612011200"></script>
+<script src="js/pix.js?v=202612011200"></script>
+<script src="js/painel.js?v=202612011200"></script>
 </body>
 </html>

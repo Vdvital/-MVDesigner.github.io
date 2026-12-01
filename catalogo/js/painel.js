@@ -516,6 +516,54 @@
     try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link do orçamento copiado."); } catch { prompt("Copie o link:", b.dataset.copy); }
   });
 
+  /* ---------- revista do catálogo ---------- */
+  const rvLink = `${new URL("revista.html", location.href).href}?loja=${encodeURIComponent(me.slug)}`;
+  const RV_DEF = { titulo1: "CATÁLOGO", titulo2: "GERAL", ano: String(new Date().getFullYear()), frase: "Soluções que transformam sua *vida*, todos os dias.", slogan: "",
+    beneficios: [["escudo", "Qualidade comprovada"], ["diamante", "Design moderno"], ["ciclo", "Praticidade que facilita"], ["caminhao", "Entrega para todo o Brasil"]] };
+  let rvCapa = (store.revista && store.revista.capa) || "";
+  $("#rv-open").href = rvLink;
+  $("#rv-pdf").href = `${rvLink}&imprimir=1`;
+  $("#rv-share").href = `https://wa.me/?text=${encodeURIComponent(`Confira o nosso catálogo${store.name ? " *" + store.name + "*" : ""}: ${rvLink}`)}`;
+  $("#rv-copy").onclick = async () => { try { await navigator.clipboard.writeText(rvLink); toast("Link da revista copiado."); } catch { prompt("Copie o link da revista:", rvLink); } };
+  function rvPriceHint() {
+    $("#rv-price-hint").textContent = store.mostrarPrecos
+      ? "Os preços aparecem para todos (opção \"Mostrar preços para os clientes\" está em Sim)."
+      : "Para você e a sua equipe a revista sai com os preços. Para o cliente ela sai sem preços, a não ser que você ligue \"Mostrar preços para os clientes\".";
+  }
+  function rvLoad() {
+    const r = { ...RV_DEF, ...(store.revista || {}) };
+    $("#rv-t1").value = r.titulo1 || ""; $("#rv-t2").value = r.titulo2 || ""; $("#rv-ano").value = r.ano || "";
+    $("#rv-frase").value = r.frase || ""; $("#rv-slogan").value = r.slogan || "";
+    for (let i = 0; i < 4; i++) { const b = (r.beneficios || [])[i] || ["estrela", ""]; $(`#rv-fi${i}`).value = b[0]; $(`#rv-ft${i}`).value = b[1]; }
+    rvPhoto(); rvPriceHint();
+  }
+  function rvPhoto() {
+    const src = rvCapa || store.cover || "";
+    $("#rv-photo-img").hidden = !src; if (src) $("#rv-photo-img").src = src;
+    $("#rv-photo-txt").hidden = !!src; $("#rv-photo-txt").textContent = "Sem foto (fundo na cor da loja)";
+    $("#rv-photo-del").hidden = !rvCapa;
+  }
+  $("#rv-photo").onclick = () => $("#rv-photo-file").click();
+  $("#rv-photo-file").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { rvCapa = await U.compressImage(f, 1300, 0.74); rvPhoto(); $("#rv-dirty").hidden = false; } catch (err) { toast(err.message, "err"); }
+    e.target.value = "";
+  });
+  $("#rv-photo-del").onclick = () => { rvCapa = ""; rvPhoto(); $("#rv-dirty").hidden = false; };
+  $("#rv-form").addEventListener("input", () => { $("#rv-dirty").hidden = false; });
+  $("#rv-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const prev = store.revista;
+    store.revista = {
+      titulo1: $("#rv-t1").value.trim() || RV_DEF.titulo1, titulo2: $("#rv-t2").value.trim(), ano: $("#rv-ano").value.trim(),
+      frase: $("#rv-frase").value.trim(), slogan: $("#rv-slogan").value.trim(),
+      beneficios: [0, 1, 2, 3].map((i) => [$(`#rv-fi${i}`).value, $(`#rv-ft${i}`).value.trim()]).filter((b) => b[1]),
+      ...(rvCapa ? { capa: rvCapa } : {})
+    };
+    if (await save("Capa da revista salva!")) $("#rv-dirty").hidden = true; else store.revista = prev;
+  });
+  rvLoad();
+
   /* ---------- mostrar preços para os clientes (Sim/Não) ---------- */
   function paintShowPrices() {
     const on = !!store.mostrarPrecos;
@@ -530,7 +578,7 @@
     if (on && !(await U.ask({ title: "Mostrar preços para todos?", text: "Qualquer pessoa com o link do catálogo vai ver os preços. Você pode voltar para \"Não\" quando quiser.", ok: "Sim, mostrar preços" }))) return;
     store.mostrarPrecos = on;
     if (!(await save(on ? "Pronto! Os clientes agora veem os preços." : "Preços escondidos: o cliente vê \"Preço sob consulta\"."))) store.mostrarPrecos = !on;
-    paintShowPrices();
+    paintShowPrices(); rvPriceHint();
   }));
   paintShowPrices();
 

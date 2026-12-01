@@ -752,3 +752,18 @@ dialog.dlg-fator{width:min(520px,calc(100vw - 24px))}
 .seg.yesno button{min-width:64px;font-size:14px}
 .seg.yesno button[data-v=sim][aria-pressed=true]{background:var(--ok);color:#0b2a17}
 .ok-txt{color:var(--ok)}
+
+/* ---------- revista (painel) ---------- */
+.rv-card{margin-top:18px}
+.rv-go{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.rv-go .btn{text-decoration:none}
+.rv-go .btn.wa{background:#25d366;border-color:#25d366;color:#07311a}
+.rv-edit{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.rv-edit>summary{cursor:pointer;font-weight:800;margin-bottom:12px}
+.rv-edit .row{grid-template-columns:1fr 1fr 110px}
+.rv-feats{display:grid;gap:8px}
+.rv-feat{display:grid;grid-template-columns:200px 1fr;gap:8px}
+.rv-photo-row{display:flex;gap:14px;align-items:flex-start}
+.rv-photo{width:96px;aspect-ratio:210/297;flex:none;border:1px dashed var(--line);border-radius:10px;background:var(--bg);color:var(--muted);font-size:11px;padding:4px;cursor:pointer;overflow:hidden}
+.rv-photo img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+@media(max-width:560px){.rv-edit .row{grid-template-columns:1fr 1fr}.rv-edit .rv-ano{grid-column:1/-1}.rv-feat{grid-template-columns:1fr}.rv-go .btn{flex:1}}
