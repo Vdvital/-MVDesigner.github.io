@@ -3,7 +3,9 @@
  * Mesma interface para o modo "local" (localStorage) e o modo "firebase" (nuvem).
  *
  * Perfil:   { uid, name, email, role, slug, ownerUid?, expiresAt (ms|null), active, createdAt, lastLogin }
- *           role: 'admin' | 'user' (dono da loja) | 'seller' (vendedor) | 'rep' (representante)
+ *           role: 'admin' | 'user' (dono da loja) | 'seller' (vendedor) | 'rep' (representante da loja)
+ *           conta: 'representante' → cliente que representa vários fornecedores: tem uma vitrine
+ *           (catalogs/{slug} com hub:true) e um catálogo por fornecedor (catalogs/{outro} com repSlug = slug)
  * Catálogo público: { uid, slug, expiresAt, active, store, products: [{ code, name, ..., promo }], updatedAt }
  *           (SEM preços — qualquer pessoa pode ler)
  * Preços (protegidos): { code: { price, promoPrice } } — só dono, vendedores, representantes e admin leem.
@@ -110,6 +112,7 @@
     _prices() { return this._read("cat_prices", {}); },
     _public(u) { if (!u) return null; const { passHash, ...rest } = u; return rest; },
     _catBySlug(slug) { return Object.values(this._catalogs()).find((c) => c.slug === slug) || null; },
+    _catKey(profile) { const all = this._catalogs(); return Object.keys(all).find((k) => all[k].uid === profile.uid && all[k].slug === profile.slug) || (all[profile.uid] && all[profile.uid].slug === profile.slug ? profile.uid : null); },
 
     async init() {
       if (!this._users().length) {
@@ -161,14 +164,15 @@
       return { uid, ...profile };
     },
 
-    async createUser({ name, email, password, slug, expiresAt, whatsapp = "", cnpj = "", responsavel = "" }) {
+    async createUser({ name, email, password, slug, expiresAt, whatsapp = "", cnpj = "", responsavel = "", conta = "loja" }) {
       email = email.trim().toLowerCase();
       slug = slugify(slug || name);
       if (!slug) throw new Error("Informe o endereço do catálogo.");
       if (this._catBySlug(slug)) throw new Error("Esse endereço de catálogo já está em uso.");
-      const p = await this._addAccount({ name, email, role: "user", slug, expiresAt, active: true, createdAt: Date.now(), lastLogin: null, whatsapp, cnpj, responsavel }, password);
+      const rep = conta === "representante";
+      const p = await this._addAccount({ name, email, role: "user", slug, expiresAt, active: true, createdAt: Date.now(), lastLogin: null, whatsapp, cnpj, responsavel, ...(rep ? { conta: "representante" } : {}) }, password);
       const cats = this._catalogs();
-      cats[p.uid] = { uid: p.uid, slug, expiresAt, active: true, store: { ...emptyStore(name), whatsapp: String(whatsapp).replace(/\D/g, "") }, products: [], updatedAt: Date.now() };
+      cats[p.uid] = { uid: p.uid, slug, expiresAt, active: true, ...(rep ? { hub: true } : {}), store: { ...emptyStore(name), whatsapp: String(whatsapp).replace(/\D/g, "") }, products: [], updatedAt: Date.now() };
       this._write("cat_catalogs", cats);
       return p;
     },
@@ -184,9 +188,12 @@
       Object.assign(u, patch);
       this._write("cat_users", users);
       const cats = this._catalogs();
-      if (u.role === "user" && cats[uid]) {
-        if ("expiresAt" in patch) cats[uid].expiresAt = patch.expiresAt;
-        if ("active" in patch) cats[uid].active = patch.active;
+      if (u.role === "user") {
+        // a loja tem 1 catálogo; o representante tem a vitrine e 1 por fornecedor: todos seguem o acesso da conta
+        Object.values(cats).filter((c) => c.uid === uid).forEach((c) => {
+          if ("expiresAt" in patch) c.expiresAt = patch.expiresAt;
+          if ("active" in patch) c.active = patch.active;
+        });
         this._write("cat_catalogs", cats);
       }
       return this._public(u);
@@ -196,8 +203,9 @@
       const u = this._users().find((x) => x.uid === uid);
       // remove a conta e, se for uma loja, a equipe dela
       this._write("cat_users", this._users().filter((x) => x.uid !== uid && x.ownerUid !== uid));
-      const cats = this._catalogs(); delete cats[uid]; this._write("cat_catalogs", cats);
-      if (u && u.slug && u.role === "user") { const pr = this._prices(); delete pr[u.slug]; this._write("cat_prices", pr); }
+      const cats = this._catalogs(), pr = this._prices();
+      Object.keys(cats).filter((k) => cats[k].uid === uid).forEach((k) => { delete pr[cats[k].slug]; delete cats[k]; });
+      this._write("cat_catalogs", cats); this._write("cat_prices", pr);
     },
 
     /* equipe da loja */
@@ -220,13 +228,13 @@
 
     /* catálogo */
     async getMyCatalog(profile) {
-      const c = this._catalogs()[profile.uid];
+      const c = this._catalogs()[this._catKey(profile)];
       return c ? { ...c, legacy: hasLegacyPrices(c), products: mergePrices(c.products, this._prices()[c.slug]) } : null;
     },
 
     async saveMyCatalog(profile, { store, products }) {
       const cats = this._catalogs();
-      const c = cats[profile.uid];
+      const c = cats[this._catKey(profile)];
       if (!c) throw new Error("Catálogo não encontrado.");
       const st = accessStatus(c);
       if (st !== "ativo") throw new Error(denyMessage(st));
@@ -299,9 +307,32 @@
     },
     async getAviso() { return this._read("cat_aviso", null); },
     async getAjustes(slug) { return (this._read("cat_ajustes", {})[slug]) || null; },
-    async saveAjustes(aj) {
+    async saveAjustes(aj, slug) {
       const me = await this.current(); if (!me || me.role !== "user") throw new Error("Só a loja pode mudar o fator de preço.");
-      const all = this._read("cat_ajustes", {}); all[me.slug] = { ...aj, updatedAt: Date.now() }; this._write("cat_ajustes", all);
+      slug = slug || me.slug;
+      const c = this._catBySlug(slug); if (!c || c.uid !== me.uid) throw new Error("Catálogo não encontrado.");
+      const all = this._read("cat_ajustes", {}); all[slug] = { ...aj, updatedAt: Date.now() }; this._write("cat_ajustes", all);
+    },
+    /* representante: um catálogo por fornecedor */
+    async listFornecedores(hubSlug) {
+      return Object.values(this._catalogs()).filter((c) => c.repSlug === hubSlug).map(stripPublic)
+        .sort((a, b) => String(a.store?.name || "").localeCompare(String(b.store?.name || ""), "pt-BR"));
+    },
+    async createFornecedor(me, { name, slug }) {
+      if (me.conta !== "representante") throw new Error("Só contas de representante cadastram fornecedores.");
+      slug = slugify(slug || `${me.slug}-${name}`);
+      if (!slug) throw new Error("Informe o nome do fornecedor.");
+      if (this._catBySlug(slug)) throw new Error("Esse endereço já está em uso. Escolha outro.");
+      const cats = this._catalogs();
+      cats[`${me.uid}__${slug}`] = { uid: me.uid, slug, repSlug: me.slug, expiresAt: me.expiresAt ?? null, active: true, store: emptyStore(name), products: [], updatedAt: Date.now() };
+      this._write("cat_catalogs", cats);
+      return { slug, name };
+    },
+    async deleteFornecedor(me, slug) {
+      const cats = this._catalogs(); const k = Object.keys(cats).find((x) => cats[x].slug === slug && cats[x].uid === me.uid && cats[x].repSlug);
+      if (!k) throw new Error("Fornecedor não encontrado.");
+      delete cats[k]; this._write("cat_catalogs", cats);
+      const pr = this._prices(); delete pr[slug]; this._write("cat_prices", pr);
     },
     async saveAviso(a) { this._write("cat_aviso", a); },
     async listAcessos(days) {
@@ -321,9 +352,9 @@
     async getPrices(slug) {
       const me = await this.current();
       if (!me) return null;
-      const allowed = me.role === "admin" || (me.slug === slug && (me.role === "user" || TEAM.includes(me.role)) && me.active !== false);
-      if (!allowed) return null;
       const c = this._catBySlug(slug);
+      const allowed = me.role === "admin" || ((me.slug === slug || (c && c.uid === me.uid)) && (me.role === "user" || TEAM.includes(me.role)) && me.active !== false);
+      if (!allowed) return null;
       const legacy = {};
       (c?.products || []).forEach((p) => { if ("price" in p) legacy[p.code] = { price: p.price, promoPrice: p.promoPrice }; });
       return withFator({ ...legacy, ...(this._prices()[slug] || {}) }, await this.getAjustes(slug));
@@ -331,7 +362,11 @@
 
     async listCatalogStats() {
       const out = {};
-      Object.values(this._catalogs()).forEach((c) => { out[c.uid] = { products: c.products.length, updatedAt: c.updatedAt, whatsapp: (c.store && c.store.whatsapp) || "" }; });
+      Object.values(this._catalogs()).forEach((c) => {
+        const o = out[c.uid] || (out[c.uid] = { products: 0, fornecedores: 0, updatedAt: 0, whatsapp: "" });
+        o.products += (c.products || []).length; o.updatedAt = Math.max(o.updatedAt, c.updatedAt || 0);
+        if (c.repSlug) o.fornecedores++; else o.whatsapp = (c.store && c.store.whatsapp) || o.whatsapp;
+      });
       return out;
     }
   };
@@ -427,16 +462,17 @@
       } catch (e) { throw authError(e); }
     },
 
-    async createUser({ name, email, password, slug, expiresAt, whatsapp = "", cnpj = "", responsavel = "" }) {
+    async createUser({ name, email, password, slug, expiresAt, whatsapp = "", cnpj = "", responsavel = "", conta = "loja" }) {
       email = email.trim().toLowerCase();
       slug = slugify(slug || name);
       if (!slug) throw new Error("Informe o endereço do catálogo.");
       const catRef = this._cat(slug);
       if ((await catRef.get()).exists) throw new Error("Esse endereço de catálogo já está em uso.");
       const uid = await this._newAuth(email, password);
-      const profile = { name, email, role: "user", slug, expiresAt, active: true, createdAt: Date.now(), lastLogin: null, whatsapp, cnpj, responsavel };
+      const rep = conta === "representante";
+      const profile = { name, email, role: "user", slug, expiresAt, active: true, createdAt: Date.now(), lastLogin: null, whatsapp, cnpj, responsavel, ...(rep ? { conta: "representante" } : {}) };
       await this._users().doc(uid).set(profile);
-      await catRef.set({ uid, slug, expiresAt, active: true, store: { ...emptyStore(name), whatsapp: String(whatsapp).replace(/\D/g, "") }, products: [], updatedAt: Date.now() });
+      await catRef.set({ uid, slug, expiresAt, active: true, ...(rep ? { hub: true } : {}), store: { ...emptyStore(name), whatsapp: String(whatsapp).replace(/\D/g, "") }, products: [], updatedAt: Date.now() });
       return { uid, ...profile };
     },
 
@@ -449,7 +485,9 @@
         const sync = {};
         if ("expiresAt" in patch) sync.expiresAt = patch.expiresAt;
         if ("active" in patch) sync.active = patch.active;
-        await this._cat(p.slug).update(sync);
+        // todos os catálogos da conta (o representante tem um por fornecedor)
+        const all = await this.db.collection("catalogs").where("uid", "==", uid).get();
+        await Promise.all(all.docs.map((d) => d.ref.update(sync)));
       }
       return p;
     },
@@ -470,9 +508,11 @@
       if (p && p.role === "user") {
         const team = await this._users().where("ownerUid", "==", uid).get();
         await Promise.all(team.docs.map((d) => d.ref.delete()));
-        if (p.slug) {
-          await this._priceDoc(p.slug).delete().catch(() => {});
-          await this._cat(p.slug).delete();
+        const all = await this.db.collection("catalogs").where("uid", "==", uid).get();
+        for (const d of all.docs) {
+          await this._priceDoc(d.id).delete().catch(() => {});
+          await this.db.collection("catalogs").doc(d.id).collection("private").doc("ajustes").delete().catch(() => {});
+          await d.ref.delete();
         }
       }
       await ref.delete();
@@ -566,9 +606,32 @@
       try { const s = await this._cat(slug).collection("private").doc("ajustes").get(); return s.exists ? s.data() : null; }
       catch { return null; }
     },
-    async saveAjustes(aj) {
+    async saveAjustes(aj, slug) {
       const me = await this.current(); if (!me || me.role !== "user") throw new Error("Só a loja pode mudar o fator de preço.");
-      await this._cat(me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", updatedAt: Date.now() });
+      await this._cat(slug || me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", updatedAt: Date.now() });
+    },
+    /* representante: um catálogo por fornecedor */
+    async listFornecedores(hubSlug) {
+      await this._ready;
+      const snap = await this.db.collection("catalogs").where("repSlug", "==", hubSlug).get();
+      return snap.docs.map((d) => stripPublic(d.data()))
+        .sort((a, b) => String(a.store?.name || "").localeCompare(String(b.store?.name || ""), "pt-BR"));
+    },
+    async createFornecedor(me, { name, slug }) {
+      if (me.conta !== "representante") throw new Error("Só contas de representante cadastram fornecedores.");
+      slug = slugify(slug || `${me.slug}-${name}`);
+      if (!slug) throw new Error("Informe o nome do fornecedor.");
+      const ref = this._cat(slug);
+      if ((await ref.get().catch(() => ({ exists: false }))).exists) throw new Error("Esse endereço já está em uso. Escolha outro.");
+      try {
+        await ref.set({ uid: me.uid, slug, repSlug: me.slug, expiresAt: me.expiresAt ?? null, active: true, store: emptyStore(name), products: [], updatedAt: Date.now() });
+      } catch (e) { throw new Error("Não foi possível criar o fornecedor. Confira se o seu acesso está ativo e se as regras novas do Firestore foram publicadas."); }
+      return { slug, name };
+    },
+    async deleteFornecedor(me, slug) {
+      await this._priceDoc(slug).delete().catch(() => {});
+      await this._cat(slug).collection("private").doc("ajustes").delete().catch(() => {});
+      await this._cat(slug).delete();
     },
     async getAviso() {
       const s = await this.db.collection("avisos").doc("atual").get();
@@ -626,7 +689,12 @@
     async listCatalogStats() {
       const snap = await this.db.collection("catalogs").get();
       const out = {};
-      snap.docs.forEach((d) => { const c = d.data(); out[c.uid] = { products: (c.products || []).length, updatedAt: c.updatedAt, whatsapp: (c.store && c.store.whatsapp) || "" }; });
+      snap.docs.forEach((d) => {
+        const c = d.data();
+        const o = out[c.uid] || (out[c.uid] = { products: 0, fornecedores: 0, updatedAt: 0, whatsapp: "" });
+        o.products += (c.products || []).length; o.updatedAt = Math.max(o.updatedAt, c.updatedAt || 0);
+        if (c.repSlug) o.fornecedores++; else o.whatsapp = (c.store && c.store.whatsapp) || o.whatsapp;
+      });
       return out;
     }
   };
@@ -642,7 +710,7 @@
   };
   ["login", "logout", "current", "listUsers", "createUser", "updateUser", "deleteUser",
    "createMember", "listMembers", "updateMember", "deleteMember",
-   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente"].forEach((fn) => {
+   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor"].forEach((fn) => {
     window.DB[fn] = async (...args) => {
       await window.DB.init();
       if (!impl[fn]) throw new Error("Função indisponível neste modo.");

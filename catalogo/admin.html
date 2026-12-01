@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Administração | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612011800">
+<link rel="stylesheet" href="css/app.css?v=202612021200">
 </head>
 <body>
 <header class="topbar">
@@ -176,6 +176,8 @@
   <div class="dlg-new-head"><div><h2 id="new-title">Nova loja</h2><p class="hint">Crie a conta e defina por quanto tempo o catálogo fica no ar.</p></div>
     <button type="button" class="btn sm ghost" id="new-close" aria-label="Fechar">✕</button></div>
   <form id="new-user" autocomplete="off">
+        <div class="field"><label>Tipo de conta</label>
+          <div class="seg" id="nu-conta" role="radiogroup" aria-label="Tipo de conta"><button type="button" data-v="loja" aria-pressed="true">Loja</button><button type="button" data-v="representante" aria-pressed="false">Representante (vários fornecedores)</button></div></div>
         <div class="field"><label for="nu-name">Nome da loja ou cliente</label><input id="nu-name" required maxlength="80" placeholder="Ex.: Casa & Cia Utilidades"></div>
         <div class="field"><label for="nu-email">E-mail de login</label><input id="nu-email" type="email" required placeholder="cliente@email.com"></div>
         <div class="field">
@@ -258,10 +260,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612011800"></script>
-<script src="js/db.js?v=202612011800"></script>
-<script src="js/common.js?v=202612011800"></script>
-<script src="js/pix.js?v=202612011800"></script>
-<script src="js/admin.js?v=202612011800"></script>
+<script src="config.js?v=202612021200"></script>
+<script src="js/db.js?v=202612021200"></script>
+<script src="js/common.js?v=202612021200"></script>
+<script src="js/pix.js?v=202612021200"></script>
+<script src="js/admin.js?v=202612021200"></script>
 </body>
 </html>

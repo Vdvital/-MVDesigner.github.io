@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
+<title>Fornecedores</title>
+<link rel="stylesheet" href="css/loja.css?v=202612021200">
+</head>
+<body>
+<div id="loading" class="state"><div class="spinner" aria-hidden="true"></div><p>Carregando…</p></div>
+<div id="unavailable" class="state" hidden><h1>Página indisponível</h1><p id="unavailable-msg">Confira o link recebido.</p></div>
+
+<div id="app" hidden>
+  <header class="hero vt-hero no-cover" id="hero">
+    <div class="hero-inner">
+      <img class="store-logo" id="vt-logo" alt="" hidden>
+      <small class="vt-kicker">Representante comercial</small>
+      <h1 id="vt-name"></h1>
+      <p id="vt-about"></p>
+      <div class="hero-links" id="vt-links"></div>
+    </div>
+  </header>
+
+  <main class="vt-wrap">
+    <div class="vt-head">
+      <h2>Fornecedores</h2>
+      <input id="vt-q" type="search" placeholder="Buscar fornecedor" aria-label="Buscar fornecedor">
+    </div>
+    <div class="vt-grid" id="vt-grid"></div>
+    <p class="vt-empty" id="vt-empty" hidden>Nenhum fornecedor encontrado.</p>
+  </main>
+
+  <footer class="foot"><span id="foot-name"></span> · Catálogo online<div class="trust" data-trust="shop"></div><a class="staff-login" href="index.html">Área do representante</a></footer>
+  <a class="wa-float" id="wa-float" target="_blank" rel="noopener" hidden aria-label="Falar no WhatsApp">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
+  </a>
+</div>
+
+<script src="config.js?v=202612021200"></script>
+<script src="js/db.js?v=202612021200"></script>
+<script src="js/common.js?v=202612021200"></script>
+<script>
+(async () => {
+  const { $, esc } = U;
+  const slug = new URLSearchParams(location.search).get("r") || "";
+  const fail = (m) => { $("#loading").hidden = true; $("#unavailable").hidden = false; if (m) $("#unavailable-msg").textContent = m; };
+  if (!slug) return fail("Endereço incompleto. Confira o link recebido.");
+  let hub, list;
+  try { [hub, list] = await Promise.all([DB.getCatalogBySlug(slug), DB.listFornecedores(slug)]); }
+  catch { return fail("Não foi possível carregar. Tente novamente."); }
+  if (!hub || !hub.hub) return fail("Página não encontrada. Confira o link recebido.");
+  if (DB.accessStatus(hub) !== "ativo") return fail("Esta página está temporariamente fora do ar.");
+  const st = hub.store || {};
+  document.title = `${st.name || "Representante"} — Fornecedores`;
+  if (st.accent) document.documentElement.style.setProperty("--accent", st.accent);
+  if (st.logo) { U.setFavicon(st.logo); const l = $("#vt-logo"); l.src = st.logo; l.hidden = false; }
+  $("#vt-name").textContent = st.name || "Representante";
+  $("#vt-about").textContent = st.about || "Escolha o fornecedor e veja o catálogo completo.";
+  $("#foot-name").textContent = st.name || "";
+  const wa = String(st.whatsapp || "").replace(/\D/g, "");
+  const waUrl = wa ? `https://wa.me/${wa.length <= 11 ? "55" + wa : wa}?text=${encodeURIComponent("Olá! Vi a sua página de fornecedores e gostaria de mais informações.")}` : "";
+  $("#vt-links").innerHTML = (waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>` : "") + (st.instagram ? `<a href="https://instagram.com/${encodeURIComponent(st.instagram)}" target="_blank" rel="noopener">@${esc(st.instagram)}</a>` : "");
+  if (waUrl) { $("#wa-float").hidden = false; $("#wa-float").href = waUrl; }
+
+  const ativos = (list || []).filter((c) => DB.accessStatus(c) === "ativo");
+  const card = (c) => {
+    const s = c.store || {}, n = (c.products || []).length, cor = /^#[0-9a-f]{6}$/i.test(s.accent || "") ? s.accent : "#ff6a36";
+    const loja = `loja.html?loja=${encodeURIComponent(c.slug)}`, rv = `revista.html?loja=${encodeURIComponent(c.slug)}`;
+    return `<article class="vt-card" style="--c:${cor}">
+      <a class="vt-cover" href="${loja}" ${s.cover ? `style="background-image:url('${esc(s.cover)}')"` : ""} aria-label="Ver catálogo de ${esc(s.name || c.slug)}">
+        ${s.logo ? `<img src="${esc(s.logo)}" alt="">` : `<span class="vt-ini">${esc((s.name || "?").charAt(0).toUpperCase())}</span>`}
+      </a>
+      <div class="vt-body"><h3>${esc(s.name || c.slug)}</h3>${s.about ? `<p>${esc(s.about)}</p>` : ""}<small>${n} ${n === 1 ? "produto" : "produtos"}</small></div>
+      <div class="vt-actions"><a class="vt-go" href="${loja}">Ver catálogo</a><a class="vt-rv" href="${rv}">📖 Revista</a></div>
+    </article>`;
+  };
+  const render = () => {
+    const q = $("#vt-q").value.trim().toLowerCase();
+    const f = ativos.filter((c) => !q || [(c.store || {}).name, c.slug, (c.store || {}).about].some((v) => String(v || "").toLowerCase().includes(q)));
+    $("#vt-grid").innerHTML = f.map(card).join("");
+    $("#vt-empty").hidden = f.length > 0;
+    $("#vt-empty").textContent = ativos.length ? "Nenhum fornecedor encontrado com essa busca." : "Em breve os fornecedores aparecem aqui.";
+  };
+  $("#vt-q").addEventListener("input", render);
+  $("#vt-q").hidden = ativos.length < 7;
+  render();
+  $("#loading").hidden = true; $("#app").hidden = false;
+})();
+</script>
+</body>
+</html>

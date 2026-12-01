@@ -9,7 +9,7 @@
   $("#logout").onclick = (e) => U.logout(e.currentTarget);
 
   const base = new URL("loja.html", location.href).href;
-  const catalogUrl = (slug) => `${base}?loja=${encodeURIComponent(slug)}`;
+  const catalogUrl = (slug) => `${base}?loja=${encodeURIComponent(slug)}`; // a vitrine do representante redireciona sozinha
   let users = [], stats = {}, teamCount = {};
 
   const situation = (u) => {
@@ -35,6 +35,7 @@
     $("#nu-pass").value = Array.from(arr, (n) => chars[n % chars.length]).join("");
   };
 
+  $$("#nu-conta [data-v]").forEach((b) => b.addEventListener("click", () => $$("#nu-conta [data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)))));
   $$("#nu-quick button").forEach((b) => b.onclick = () => {
     $$("#nu-quick button").forEach((x) => x.classList.remove("on"));
     b.classList.add("on"); chosenDays = Number(b.dataset.days); untilEl.value = "";
@@ -53,7 +54,8 @@
 
     const btn = $("#nu-submit"); btn.disabled = true;
     try {
-      const u = await DB.createUser({ name, email, password, slug: slugEl.value, expiresAt });
+      const conta = ($("#nu-conta [aria-pressed=true]") || {}).dataset?.v || "loja";
+      const u = await DB.createUser({ name, email, password, slug: slugEl.value, expiresAt, conta });
       toast(`Usuário criado. Envie o login: ${u.email}`);
       e.target.reset(); slugTouched = false; updateSlugPreview();
       $("#dlg-new").close(); showTab("lojas");
@@ -168,9 +170,9 @@
     });
     $("#users").innerHTML = list.length ? list.map((u) => `
       <tr data-uid="${esc(u.uid)}">
-        <td><b>${esc(u.name)}</b><div class="muted">${esc(u.email)}</div></td>
+        <td><b>${esc(u.name)}</b>${u.conta === "representante" ? ` <span class="tag-type rep">Representante</span>` : ""}<div class="muted">${esc(u.email)}</div></td>
         <td>${accessCell(u)}</td>
-        <td>${u.slug ? `<a href="${esc(catalogUrl(u.slug))}" target="_blank" rel="noopener">/${esc(u.slug)}</a><div class="muted">${stats[u.uid] ? stats[u.uid].products : 0} produtos${teamCount[u.uid] ? ` · equipe: ${teamCount[u.uid]}` : ""}</div>` : "—"}</td>
+        <td>${u.slug ? `<a href="${esc(catalogUrl(u.slug))}" target="_blank" rel="noopener">/${esc(u.slug)}</a><div class="muted">${u.conta === "representante" ? `${stats[u.uid] ? stats[u.uid].fornecedores || 0 : 0} fornecedores · ` : ""}${stats[u.uid] ? stats[u.uid].products : 0} produtos${teamCount[u.uid] ? ` · equipe: ${teamCount[u.uid]}` : ""}</div>` : "—"}</td>
         <td class="muted">${isOnline(u) ? `<span class="online-tag">● online agora</span>` : lastAccess(u) ? U.dateTime(lastAccess(u)) : "nunca entrou"}</td>
         <td class="actions">
           ${U.renewState(u) && u.active !== false ? `<button class="btn sm remind" data-act="remind">Avisar ⏳</button>` : `<button class="btn sm" data-act="time">+ Tempo</button>`}
@@ -349,7 +351,7 @@
       const phone = String(p.whatsapp || "").replace(/\D/g, "");
       return `<li data-id="${esc(p.id)}" class="${p.status === "pagamento_informado" ? "hot" : ""}">
         <div class="ped-main">
-          <div class="ped-top"><b>${esc(p.loja || "")}</b><span class="pill ${cls}">${label}</span><span class="tag-type">${p.tipo === "renovacao" ? "Renovação" : "Novo cadastro"}</span></div>
+          <div class="ped-top"><b>${esc(p.loja || "")}</b><span class="pill ${cls}">${label}</span><span class="tag-type">${p.tipo === "renovacao" ? "Renovação" : "Novo cadastro"}</span>${p.conta === "representante" ? `<span class="tag-type rep">Representante</span>` : ""}</div>
           <div class="muted">${esc(p.responsavel || "")} · ${esc(p.email || "")} · ${esc(p.whatsapp || "")} · CNPJ ${esc(p.cnpj || "—")}</div>
           <div class="muted">${p.slug ? "/" + esc(p.slug) + " · " : ""}${Pix.money(p.valor || 0)} · ${p.dias || 30} dias · pedido ${esc(p.txid || p.id)} · ${U.dateTime(p.createdAt)}${p.paidAt ? " · pago informado " + U.dateTime(p.paidAt) : ""}</div>
         </div>
@@ -399,7 +401,7 @@
     const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const temp = Array.from(crypto.getRandomValues(new Uint32Array(14)), (n) => chars[n % chars.length]).join("");
     const until = Date.now() + dias * DB.DAY;
-    const u = await DB.createUser({ name: p.loja, email: p.email, password: temp, slug: p.slug, expiresAt: until, whatsapp: p.whatsapp, cnpj: p.cnpj, responsavel: p.responsavel });
+    const u = await DB.createUser({ name: p.loja, email: p.email, password: temp, slug: p.slug, expiresAt: until, whatsapp: p.whatsapp, cnpj: p.cnpj, responsavel: p.responsavel, conta: p.conta || "loja" });
     await DB.updatePedido(p.id, { status: "aprovado", approvedAt: Date.now(), userUid: u.uid });
     let senhaMsg = "";
     if (DB.mode === "firebase") {

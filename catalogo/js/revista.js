@@ -16,7 +16,7 @@
 
   /* ---------- preços: mesma regra do catálogo ---------- */
   let viewer = null; try { viewer = await DB.current(); } catch { viewer = null; }
-  const isStaff = !!viewer && (viewer.role === "admin" || (viewer.slug === slug && ["user", ...DB.TEAM].includes(viewer.role)));
+  const isStaff = !!viewer && (viewer.role === "admin" || (viewer.slug === slug && ["user", ...DB.TEAM].includes(viewer.role)) || (viewer.role === "user" && cat.uid === viewer.uid));
   const semPrecos = qs.get("precos") === "0" || qs.get("apresentacao") === "1";
   let prices = null;
   if (isStaff && !semPrecos) { try { prices = await DB.getPrices(slug); } catch { prices = null; } }

@@ -833,3 +833,42 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 .ix-cards i{background:conic-gradient(from 90deg at 50% 50%,#fff 0 25%,#0000 0) 0 0/17px 15px,#c9cfd8}
 .rv-logo{width:120px;height:56px;flex:none;border:1px dashed var(--line);border-radius:10px;background:repeating-conic-gradient(#2a2d33 0 25%,#23262c 0 50%) 0 0/12px 12px;color:var(--muted);font-size:11px;padding:6px;cursor:pointer}
 .rv-logo img{width:100%;height:100%;object-fit:contain}
+
+/* ---------- representante: barra de fornecedores ---------- */
+.rep-bar{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:18px}
+.rep-bar[hidden]{display:none}
+.rep-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rep-count{color:var(--muted);font-size:13px;margin-left:4px}
+.rep-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rep-actions .btn{text-decoration:none}
+.rep-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.rep-chip{display:flex;align-items:center;gap:8px;flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:7px 12px 7px 7px;text-decoration:none;font-weight:700;font-size:14px;max-width:240px}
+.rep-chip span:not(.rep-ini){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-chip small{color:var(--muted);font-weight:600;font-size:12px;background:var(--surface2);border-radius:99px;padding:1px 7px}
+.rep-chip img,.rep-ini{width:28px;height:28px;border-radius:8px;object-fit:contain;background:#fff;flex:none}
+.rep-ini{display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--ink);font-weight:800}
+.rep-chip.on{border-color:var(--accent);box-shadow:0 0 0 2px #ff6a3633}
+.rep-chip:hover{border-color:#ff6a3699}
+.rep-empty{text-align:center;padding:40px 22px}
+.rep-empty[hidden]{display:none}
+.rep-empty-ic{font-size:44px}
+.rep-empty h2{margin:8px 0}
+.rep-empty p{color:var(--muted);max-width:520px;margin:0 auto 18px}
+.rep-del-card{margin-top:18px;border-color:#ff5a5a44}
+.rep-del-card[hidden]{display:none}
+
+/* ---------- abas Lojas / Para representantes ---------- */
+.who-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:22px}
+.who-tabs button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:14px;padding:10px 12px;border-radius:9px;cursor:pointer}
+.who-tabs button[aria-selected=true]{background:var(--accent);color:#111}
+.login-form .who-tabs{max-width:420px;width:100%}
+.rep-perks{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.rep-perks[hidden]{display:none}
+.rep-perks li{position:relative;padding:10px 12px 10px 38px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13.5px}
+.rep-perks li::before{content:"✓";position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#0b2a17;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.rep-perks b{display:block}
+.rep-perks span{color:var(--muted)}
+.login.is-rep .login-art{background:linear-gradient(135deg,#ff6a36,#ffb45e)}
+.tag-type.rep{background:#5aa9ff22;color:#8fc4ff;border-color:#5aa9ff55}
+.login-form{flex-direction:column}
+.login-form>.who-tabs{max-width:360px}

@@ -4,13 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Assinar | Catálogo Online</title>
 <meta name="description" content="Crie o catálogo online da sua loja: produtos pelo Excel, fotos do Google Drive, preços só para a sua equipe e pedidos pelo WhatsApp.">
-<link rel="stylesheet" href="css/app.css?v=202612011800">
+<link rel="stylesheet" href="css/app.css?v=202612021200">
 </head>
 <body>
 <main class="login enter signup">
   <section class="login-art" aria-hidden="true">
     <a class="brand" href="index.html">mv<span>catálogo online</span></a>
-    <h1><span class="ln">Seu catálogo</span><span class="ln">no ar hoje.</span></h1>
+    <h1 id="art-title"><span class="ln">Seu catálogo</span><span class="ln">no ar hoje.</span></h1>
     <ul class="perks">
       <li>Catálogo online com a sua marca</li>
       <li>Produtos pelo Excel e fotos pelo Google Drive</li>
@@ -35,18 +35,22 @@
           <div><b id="resume-title"></b><span id="resume-sub"></span></div>
           <div class="resume-actions"><button type="button" class="btn primary sm" id="resume-go">Continuar</button><button type="button" class="btn ghost sm" id="resume-new">Começar de novo</button></div>
         </div>
+        <div class="who-tabs" role="tablist" aria-label="Tipo de conta">
+          <button type="button" role="tab" data-conta="loja" aria-selected="true">Loja</button>
+          <button type="button" role="tab" data-conta="representante" aria-selected="false">Representante</button>
+        </div>
         <h2>Crie sua conta</h2>
-        <p>Preencha os dados da loja. Depois você paga o plano por Pix.</p>
+        <p id="su-intro">Preencha os dados da loja. Depois você paga o plano por Pix.</p>
         <div id="msg" class="alert" role="alert" hidden></div>
-        <div class="field"><label for="f-loja">Nome da loja</label><input id="f-loja" maxlength="80" required placeholder="Ex.: Casa & Cia Utilidades" autocomplete="organization"></div>
+        <div class="field"><label for="f-loja" id="l-loja">Nome da loja</label><input id="f-loja" maxlength="80" required placeholder="Ex.: Casa & Cia Utilidades" autocomplete="organization"></div>
         <div class="field">
-          <label for="f-slug">Endereço do catálogo</label>
+          <label for="f-slug" id="l-slug">Endereço do catálogo</label>
           <div class="slug-box"><span id="slug-base">…/loja.html?loja=</span><input id="f-slug" maxlength="40" required placeholder="casa-e-cia"></div>
           <p class="hint" id="slug-status"></p>
         </div>
         <div class="field"><label for="f-resp">Seu nome</label><input id="f-resp" maxlength="80" required autocomplete="name"></div>
         <div class="row">
-          <div class="field"><label for="f-cnpj">CNPJ</label><input id="f-cnpj" inputmode="numeric" maxlength="18" required placeholder="00.000.000/0000-00"></div>
+          <div class="field"><label for="f-cnpj" id="l-cnpj">CNPJ</label><input id="f-cnpj" inputmode="numeric" maxlength="18" required placeholder="00.000.000/0000-00"></div>
           <div class="field"><label for="f-wa">WhatsApp</label><input id="f-wa" type="tel" inputmode="tel" maxlength="15" required placeholder="(11) 99999-9999" autocomplete="tel"></div>
         </div>
         <div class="field"><label for="f-email">E-mail (será o seu login)</label><input id="f-email" type="email" required autocomplete="email" placeholder="voce@empresa.com"></div>
@@ -167,10 +171,10 @@
   </section>
 </main>
 
-<script src="config.js?v=202612011800"></script>
-<script src="js/db.js?v=202612011800"></script>
-<script src="js/common.js?v=202612011800"></script>
-<script src="js/pix.js?v=202612011800"></script>
+<script src="config.js?v=202612021200"></script>
+<script src="js/db.js?v=202612021200"></script>
+<script src="js/common.js?v=202612021200"></script>
+<script src="js/pix.js?v=202612021200"></script>
 <script>
 (async () => {
   const { $ } = U;
@@ -184,6 +188,22 @@
   };
   const base = new URL("loja.html", location.href).href + "?loja=";
   $("#slug-base").textContent = "loja=";
+  /* tipo de conta: loja (1 catálogo) ou representante (vários fornecedores) */
+  let conta = new URLSearchParams(location.search).get("conta") === "representante" ? "representante" : "loja";
+  function setConta(c) {
+    conta = c;
+    const rep = c === "representante";
+    document.querySelectorAll("[data-conta]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.conta === c)));
+    $("#su-intro").textContent = rep ? "Conta de representante: você cadastra os seus fornecedores e cada um ganha um catálogo separado. Depois você paga o plano por Pix." : "Preencha os dados da loja. Depois você paga o plano por Pix.";
+    $("#l-loja").textContent = rep ? "Seu nome ou da sua empresa de representação" : "Nome da loja";
+    $("#f-loja").placeholder = rep ? "Ex.: João Representações" : "Ex.: Casa & Cia Utilidades";
+    $("#l-slug").textContent = rep ? "Endereço da sua vitrine (página com todos os fornecedores)" : "Endereço do catálogo";
+    $("#slug-base").textContent = rep ? "r=" : "loja=";
+    $("#l-cnpj").textContent = rep ? "CNPJ ou CPF" : "CNPJ";
+    $("#art-title").innerHTML = rep ? '<span class="ln">Seus fornecedores</span><span class="ln">em um só lugar.</span>' : '<span class="ln">Seu catálogo</span><span class="ln">no ar hoje.</span>';
+  }
+  document.querySelectorAll("[data-conta]").forEach((b) => b.addEventListener("click", () => setConta(b.dataset.conta)));
+  setConta(conta);
   // escolha do plano (mensal ou anual)
   $("#plan-card").innerHTML = `<div class="plan-choose"></div>
     <p class="plan-note">Todos os recursos abaixo estão incluídos nos dois planos. Pagamento único por período, sem renovação automática.</p>`;
@@ -265,11 +285,12 @@
     };
     const bad = (sel, t) => { $(sel).setAttribute("aria-invalid", "true"); $(sel).focus(); show(t); };
     document.querySelectorAll("#step-1 input").forEach((i) => i.setAttribute("aria-invalid", "false"));
-    if (d.loja.length < 2) return bad("#f-loja", "Informe o nome da loja.");
+    if (conta === "representante") d.conta = "representante";
+    if (d.loja.length < 2) return bad("#f-loja", conta === "representante" ? "Informe o seu nome ou da empresa." : "Informe o nome da loja.");
     if (!d.slug) return bad("#f-slug", "Escolha o endereço do catálogo.");
     if (!slugOk && (await DB.getCatalogBySlug(d.slug).catch(() => null))) return bad("#f-slug", "Esse endereço de catálogo já está em uso.");
     if (d.responsavel.length < 2) return bad("#f-resp", "Informe o seu nome.");
-    if (!U.validDoc(d.cnpj)) return bad("#f-cnpj", "CNPJ inválido. Confira os números.");
+    if (!U.validDoc(d.cnpj)) return bad("#f-cnpj", conta === "representante" ? "CNPJ ou CPF inválido. Confira os números." : "CNPJ inválido. Confira os números.");
     if (!U.validPhone(d.whatsapp)) return bad("#f-wa", "Informe o WhatsApp com DDD.");
     if (!/^\S+@\S+\.\S+$/.test(d.email)) return bad("#f-email", "Informe um e-mail válido.");
     if (!$("#f-terms").checked) return show("Marque que você concorda com as condições do plano.");
