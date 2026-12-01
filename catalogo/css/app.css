@@ -810,3 +810,26 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
   .rve-checks{grid-template-columns:1fr 1fr}
   .rv-feat{grid-template-columns:110px 1fr}
 }
+
+.rve-sub{margin:16px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rve-range{margin-top:12px}
+.rve-range label{display:flex;justify-content:space-between;margin-bottom:4px}
+.rve-range output{color:var(--ink);font-weight:700}
+.rve-range input{width:100%;padding:0;accent-color:var(--accent)}
+.rve-colors.two{grid-template-columns:1fr 1fr;margin-top:8px}
+.rve-colors[hidden],#rve-ix-box[hidden],#rve-ixfoto-box[hidden]{display:none}
+.rve-layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.ly{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 4px;cursor:pointer;font:inherit}
+.ly[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #ff6a3633}
+.ly b{font-size:11px;text-align:center;line-height:1.2}
+.ly i{display:block;width:34px;height:46px;border-radius:4px;background:#d9dde3}
+.ly-auto i{background:repeating-linear-gradient(45deg,#3a3d44 0 4px,#2d3036 4px 8px)}
+.ly-full i{background:linear-gradient(180deg,#0000 45%,#111827 100%),linear-gradient(135deg,#7aa36b,#2f4a2a)}
+.ly-top i{background:linear-gradient(180deg,#8fa7b8 0 60%,#fff 60%)}
+.ly-split i{background:linear-gradient(90deg,#111827 0 46%,#ff6a36 46% 52%,#8fb08a 52%)}
+.ly-cor i{background:radial-gradient(circle at 80% 15%,#ff9a5e 0 18%,#0000 19%),#111827}
+.ix-lista i{background:repeating-linear-gradient(180deg,#fff 0 3px,#d9dde3 3px 4px,#fff 4px 8px)}
+.ix-duas i{background:linear-gradient(90deg,#0000 47%,#fff 47% 53%,#0000 53%),repeating-linear-gradient(180deg,#fff 0 3px,#d9dde3 3px 4px,#fff 4px 8px)}
+.ix-cards i{background:conic-gradient(from 90deg at 50% 50%,#fff 0 25%,#0000 0) 0 0/17px 15px,#c9cfd8}
+.rv-logo{width:120px;height:56px;flex:none;border:1px dashed var(--line);border-radius:10px;background:repeating-conic-gradient(#2a2d33 0 25%,#23262c 0 50%) 0 0/12px 12px;color:var(--muted);font-size:11px;padding:6px;cursor:pointer}
+.rv-logo img{width:100%;height:100%;object-fit:contain}

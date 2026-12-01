@@ -303,3 +303,27 @@ O que dá para mudar:
 - **Contracapa:** título e texto, com o WhatsApp, o Instagram e o link do catálogo.
 
 Tudo fica salvo em `store.revista`.
+
+### Capa e índice livres, e logo próprio da revista
+
+O editor também permite ajustar livremente a capa, o logo e o índice.
+
+**Capa:**
+- **Layout:** do estilo, foto cheia, foto em cima, dividida ou só cor.
+- **Título:** posição (topo, centro ou base), alinhamento (esquerda, centro ou direita) e tamanho.
+- **Cores do título:** próprias, para o título e para o destaque.
+- **Foto:** quanto escurecer e qual parte enquadrar (topo, centro ou base).
+- **Benefícios:** em cartões em linha ou em lista.
+
+**Logo:**
+- O logo da revista pode ser enviado, em PNG com fundo transparente, inclusive horizontal. Ele aparece na capa, no rodapé das páginas e na contracapa.
+- Também dá para escolher a posição (6 posições ou esconder), o tamanho e se o nome da loja aparece junto.
+
+**Índice:**
+- título e texto próprios;
+- formato em lista, em 2 colunas ou em cartões com a foto de um produto de cada categoria;
+- alinhamento do título;
+- mostrar ou esconder ícones, números de página e o botão "Ver";
+- imagem de destaque com a foto de um produto, uma foto própria ou nenhuma.
+
+Tudo fica salvo em `store.revista`.
