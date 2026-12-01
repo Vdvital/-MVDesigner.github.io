@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202611241800">
+<link rel="stylesheet" href="css/app.css?v=202612011500">
 </head>
 <body>
 <header class="topbar">
@@ -314,8 +314,107 @@
         <a class="btn" style="width:100%" id="share-wa" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
         <button type="button" class="btn primary" style="width:100%;margin-top:8px" data-renew-pix>Renovar plano com Pix</button>
       </section>
+
+      <!-- REVISTA -->
+      <section class="card rv-card" aria-labelledby="rv-title">
+        <h2 id="rv-title">📖 Revista do catálogo</h2>
+        <p class="sub">Seu catálogo em formato de revista, do seu jeito: escolha o estilo, as cores, a fonte, a capa e o que aparece em cada produto. Para apresentar ao cliente ou baixar em PDF.</p>
+        <div class="rv-go">
+          <button type="button" class="btn primary" id="rv-edit">🎨 Personalizar revista</button>
+          <a class="btn" id="rv-open" target="_blank" rel="noopener">Abrir ↗</a>
+          <a class="btn" id="rv-pdf" target="_blank" rel="noopener">Baixar PDF</a>
+          <button type="button" class="btn" id="rv-copy">Copiar link</button>
+          <a class="btn wa" id="rv-share" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <p class="hint" id="rv-price-hint"></p>
+      </section>
   </div>
 </main>
+
+<!-- Editor da revista -->
+<dialog id="dlg-rv" class="dlg-rv" aria-labelledby="rve-title">
+  <div class="rve">
+    <header class="rve-head">
+      <h2 id="rve-title">Personalizar revista</h2>
+      <div class="rve-head-act">
+        <button type="button" class="btn sm ghost rve-only-m" id="rve-toggle">Ver prévia</button>
+        <button type="button" class="btn sm ghost" id="rve-reset">Restaurar padrão</button>
+        <button type="button" class="btn sm" id="rve-close">Fechar</button>
+        <button type="button" class="btn sm primary" id="rve-save">Salvar</button>
+      </div>
+    </header>
+    <div class="rve-body">
+      <form class="rve-form" id="rve-form" autocomplete="off">
+        <details open><summary>Estilo</summary>
+          <div class="rve-themes" id="rve-tema" role="radiogroup" aria-label="Estilo da revista">
+            <button type="button" data-v="moderno" class="th th-moderno"><i></i><b>Moderno</b><small>Foto em destaque e cartões</small></button>
+            <button type="button" data-v="minimal" class="th th-minimal"><i></i><b>Minimal</b><small>Leve, muito espaço em branco</small></button>
+            <button type="button" data-v="bloco" class="th th-bloco"><i></i><b>Bloco</b><small>Blocos de cor, marcante</small></button>
+            <button type="button" data-v="ondas" class="th th-ondas"><i></i><b>Ondas</b><small>Curvas e faixas coloridas</small></button>
+          </div>
+        </details>
+        <details open><summary>Cores e fontes</summary>
+          <div class="rve-colors">
+            <label>Cor principal<input type="color" id="rve-cor"></label>
+            <label>Cor de apoio<input type="color" id="rve-cor2"></label>
+            <label>Fundo das páginas<input type="color" id="rve-fundo"></label>
+          </div>
+          <div class="rve-swatches" id="rve-pal" aria-label="Combinações prontas"></div>
+          <div class="row">
+            <div class="field"><label for="rve-ft">Fonte dos títulos</label><select id="rve-ft"><option value="montserrat">Montserrat (moderna)</option><option value="poppins">Poppins (redonda)</option><option value="sora">Sora (tecnológica)</option><option value="dmsans">DM Sans (limpa)</option><option value="playfair">Playfair (elegante)</option><option value="bebas">Bebas Neue (impacto)</option></select></div>
+            <div class="field"><label for="rve-fx">Fonte dos textos</label><select id="rve-fx"><option value="montserrat">Montserrat (moderna)</option><option value="poppins">Poppins (redonda)</option><option value="sora">Sora (tecnológica)</option><option value="dmsans">DM Sans (limpa)</option><option value="playfair">Playfair (elegante)</option><option value="bebas">Bebas Neue (impacto)</option></select></div>
+          </div>
+        </details>
+        <details open><summary>Capa</summary>
+          <div class="row">
+            <div class="field"><label for="rv-t1">Título</label><input id="rv-t1" maxlength="16" placeholder="CATÁLOGO"></div>
+            <div class="field"><label for="rv-t2">Destaque</label><input id="rv-t2" maxlength="16" placeholder="GERAL"></div>
+            <div class="field"><label for="rv-ano">Ano / edição</label><input id="rv-ano" maxlength="14" placeholder="2026"></div>
+          </div>
+          <div class="field"><label for="rv-frase">Frase</label><input id="rv-frase" maxlength="90" placeholder="Soluções que transformam sua *vida*, todos os dias."><p class="hint">Entre *asteriscos* fica na cor principal.</p></div>
+          <div class="field"><label for="rv-slogan">Slogan (junto do nome da loja)</label><input id="rv-slogan" maxlength="80"></div>
+          <div class="field">
+            <label>Foto da capa</label>
+            <div class="rv-photo-row">
+              <button type="button" class="rv-photo" id="rv-photo"><img id="rv-photo-img" alt="" hidden><span id="rv-photo-txt">Sem foto</span></button>
+              <div><p class="hint" style="margin:0 0 8px">Foto vertical de produto em uso fica ótima. Sem foto, a capa usa as cores da loja.</p>
+                <label class="btn sm" for="rv-photo-file" style="margin:0">Escolher foto</label>
+                <button type="button" class="btn sm ghost danger" id="rv-photo-del" hidden>Remover</button></div>
+            </div>
+            <input type="file" id="rv-photo-file" accept="image/*" hidden>
+          </div>
+          <label class="check"><input type="checkbox" id="rve-ben"> Mostrar benefícios na capa</label>
+          <div class="rv-feats" id="rve-ben-box"><div class="rv-feat"><select id="rv-fi0" aria-label="Ícone do benefício 1"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft0" maxlength="34" placeholder="Benefício 1" aria-label="Texto do benefício 1"></div><div class="rv-feat"><select id="rv-fi1" aria-label="Ícone do benefício 2"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft1" maxlength="34" placeholder="Benefício 2" aria-label="Texto do benefício 2"></div><div class="rv-feat"><select id="rv-fi2" aria-label="Ícone do benefício 3"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft2" maxlength="34" placeholder="Benefício 3" aria-label="Texto do benefício 3"></div><div class="rv-feat"><select id="rv-fi3" aria-label="Ícone do benefício 4"><option value="escudo">Escudo</option><option value="diamante">Diamante</option><option value="ciclo">Setas</option><option value="termometro">Termômetro</option><option value="caminhao">Caminhão</option><option value="estrela">Estrela</option><option value="preco">Etiqueta</option><option value="suporte">Atendimento</option><option value="folha">Folha</option><option value="raio">Raio</option></select><input id="rv-ft3" maxlength="34" placeholder="Benefício 4" aria-label="Texto do benefício 4"></div></div>
+        </details>
+        <details open><summary>Páginas de produtos</summary>
+          <label>Produtos por página</label>
+          <div class="seg" id="rve-per" role="radiogroup" aria-label="Produtos por página"><button type="button" data-v="4">4 (grandes)</button><button type="button" data-v="6">6</button><button type="button" data-v="9">9 (compacto)</button></div>
+          <label style="margin-top:12px">Etiqueta de preço</label>
+          <div class="seg" id="rve-tag" role="radiogroup" aria-label="Etiqueta de preço"><button type="button" data-v="pilula">Pílula</button><button type="button" data-v="faixa">Faixa</button><button type="button" data-v="texto">Só texto</button></div>
+          <label style="margin-top:12px">Organizar por</label>
+          <div class="seg" id="rve-ordem" role="radiogroup" aria-label="Organizar produtos"><button type="button" data-v="categoria">Categoria</button><button type="button" data-v="nome">Nome (A-Z)</button></div>
+          <label style="margin-top:12px">Mostrar em cada produto</label>
+          <div class="rve-checks">
+            <label class="check"><input type="checkbox" data-campo="codigo"> Código</label>
+            <label class="check"><input type="checkbox" data-campo="preco"> Preço</label>
+            <label class="check"><input type="checkbox" data-campo="caixa"> Caixa</label>
+            <label class="check"><input type="checkbox" data-campo="descricao"> Descrição</label>
+            <label class="check"><input type="checkbox" data-campo="cores"> Cores</label>
+            <label class="check"><input type="checkbox" data-campo="selos"> Novo / Promo</label>
+          </div>
+          <label class="check" style="margin-top:10px"><input type="checkbox" id="rve-indice"> Página de índice com as categorias</label>
+        </details>
+        <details open><summary>Contracapa</summary>
+          <label class="check"><input type="checkbox" id="rve-cc"> Mostrar contracapa com os contatos da loja</label>
+          <div class="field" style="margin-top:10px"><label for="rve-cct">Título</label><input id="rve-cct" maxlength="40" placeholder="Faça seu pedido"></div>
+          <div class="field"><label for="rve-ccx">Texto</label><input id="rve-ccx" maxlength="140" placeholder="Fale com a gente e receba as condições especiais."></div>
+          <p class="hint">Usa o WhatsApp e o Instagram cadastrados em "Minha loja".</p>
+        </details>
+      </form>
+      <div class="rve-prev" id="rve-prev"><iframe id="rve-frame" title="Prévia da revista"></iframe><p class="rve-prev-note">Prévia: capa, índice e as 2 primeiras páginas de produtos.</p></div>
+    </div>
+  </div>
+</dialog>
 
 <!-- Renovação por Pix -->
 <dialog id="dlg-pix" class="dlg-pix" aria-labelledby="pix-title">
@@ -412,10 +511,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202611241800"></script>
-<script src="js/db.js?v=202611241800"></script>
-<script src="js/common.js?v=202611241800"></script>
-<script src="js/pix.js?v=202611241800"></script>
-<script src="js/painel.js?v=202611241800"></script>
+<script src="config.js?v=202612011500"></script>
+<script src="js/db.js?v=202612011500"></script>
+<script src="js/common.js?v=202612011500"></script>
+<script src="js/pix.js?v=202612011500"></script>
+<script src="js/painel.js?v=202612011500"></script>
 </body>
 </html>

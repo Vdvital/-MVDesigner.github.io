@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f1b2d">
+<title>Catálogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/revista.css?v=202612011500">
+</head>
+<body>
+<div id="loading" class="rv-state"><div class="rv-spin" aria-hidden="true"></div><p>Montando o catálogo…</p></div>
+<div id="unavailable" class="rv-state" hidden><h1>Catálogo indisponível</h1><p id="unavailable-msg">Confira o link recebido.</p></div>
+
+<header class="rv-bar" id="rv-bar" hidden>
+  <a class="rv-back" id="rv-back" href="#">← Catálogo</a>
+  <span class="rv-count" id="rv-count"></span>
+  <div class="rv-actions">
+    <a class="rv-btn wa" id="rv-wa" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+    <button type="button" class="rv-btn" id="rv-print">Baixar PDF</button>
+  </div>
+</header>
+<p class="rv-tip" id="rv-tip" hidden>Na janela que abrir, escolha <b>Salvar como PDF</b> e o tamanho <b>A4</b>.</p>
+
+<main class="rv-pages" id="rv-pages" hidden></main>
+
+<script src="config.js?v=202612011500"></script>
+<script src="js/db.js?v=202612011500"></script>
+<script src="js/common.js?v=202612011500"></script>
+<script src="js/revista.js?v=202612011500"></script>
+</body>
+</html>
