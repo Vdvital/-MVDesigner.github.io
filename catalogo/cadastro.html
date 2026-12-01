@@ -36,13 +36,13 @@
           <div class="resume-actions"><button type="button" class="btn primary sm" id="resume-go">Continuar</button><button type="button" class="btn ghost sm" id="resume-new">Começar de novo</button></div>
         </div>
         <div class="who-tabs" role="tablist" aria-label="Tipo de conta">
-          <button type="button" role="tab" data-conta="loja" aria-selected="true">Loja</button>
+          <button type="button" role="tab" data-conta="loja" aria-selected="true">Importadora</button>
           <button type="button" role="tab" data-conta="representante" aria-selected="false">Representante</button>
         </div>
         <h2>Crie sua conta</h2>
-        <p id="su-intro">Preencha os dados da loja. Depois você paga o plano por Pix.</p>
+        <p id="su-intro">Preencha os dados da importadora. Depois você paga o plano por Pix.</p>
         <div id="msg" class="alert" role="alert" hidden></div>
-        <div class="field"><label for="f-loja" id="l-loja">Nome da loja</label><input id="f-loja" maxlength="80" required placeholder="Ex.: Casa & Cia Utilidades" autocomplete="organization"></div>
+        <div class="field"><label for="f-loja" id="l-loja">Nome da importadora</label><input id="f-loja" maxlength="80" required placeholder="Ex.: Casa & Cia Utilidades" autocomplete="organization"></div>
         <div class="field">
           <label for="f-slug" id="l-slug">Endereço do catálogo</label>
           <div class="slug-box"><span id="slug-base">…/loja.html?loja=</span><input id="f-slug" maxlength="40" required placeholder="casa-e-cia"></div>
@@ -194,8 +194,8 @@
     conta = c;
     const rep = c === "representante";
     document.querySelectorAll("[data-conta]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.conta === c)));
-    $("#su-intro").textContent = rep ? "Conta de representante: você cadastra os seus fornecedores e cada um ganha um catálogo separado. Depois você paga o plano por Pix." : "Preencha os dados da loja. Depois você paga o plano por Pix.";
-    $("#l-loja").textContent = rep ? "Seu nome ou da sua empresa de representação" : "Nome da loja";
+    $("#su-intro").textContent = rep ? "Conta de representante: você cadastra os seus fornecedores e cada um ganha um catálogo separado. Depois você paga o plano por Pix." : "Preencha os dados da importadora. Depois você paga o plano por Pix.";
+    $("#l-loja").textContent = rep ? "Seu nome ou da sua empresa de representação" : "Nome da importadora";
     $("#f-loja").placeholder = rep ? "Ex.: João Representações" : "Ex.: Casa & Cia Utilidades";
     $("#l-slug").textContent = rep ? "Endereço da sua vitrine (página com todos os fornecedores)" : "Endereço do catálogo";
     $("#slug-base").textContent = rep ? "r=" : "loja=";
@@ -286,7 +286,7 @@
     const bad = (sel, t) => { $(sel).setAttribute("aria-invalid", "true"); $(sel).focus(); show(t); };
     document.querySelectorAll("#step-1 input").forEach((i) => i.setAttribute("aria-invalid", "false"));
     if (conta === "representante") d.conta = "representante";
-    if (d.loja.length < 2) return bad("#f-loja", conta === "representante" ? "Informe o seu nome ou da empresa." : "Informe o nome da loja.");
+    if (d.loja.length < 2) return bad("#f-loja", conta === "representante" ? "Informe o seu nome ou da empresa." : "Informe o nome da importadora.");
     if (!d.slug) return bad("#f-slug", "Escolha o endereço do catálogo.");
     if (!slugOk && (await DB.getCatalogBySlug(d.slug).catch(() => null))) return bad("#f-slug", "Esse endereço de catálogo já está em uso.");
     if (d.responsavel.length < 2) return bad("#f-resp", "Informe o seu nome.");
