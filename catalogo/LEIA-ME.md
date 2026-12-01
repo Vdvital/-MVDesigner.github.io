@@ -327,3 +327,31 @@ O editor também permite ajustar livremente a capa, o logo e o índice.
 - imagem de destaque com a foto de um produto, uma foto própria ou nenhuma.
 
 Tudo fica salvo em `store.revista`.
+
+## Conta de representante (vários fornecedores)
+
+A página inicial tem duas abas: **Lojas** e **Para representantes**. A aba de representantes explica o serviço e leva para o cadastro `cadastro.html?conta=representante`.
+
+**Como funciona a conta:**
+- O representante é cliente do sistema: tem o mesmo plano e é liberado pelo administrador.
+- O perfil fica com `conta: "representante"`. O endereço escolhido no cadastro vira a **vitrine** (`catalogs/{slug}` com `hub: true`).
+- No painel, o representante vê a barra **Seus fornecedores**, onde pode:
+  - **+ Novo fornecedor:** cria `catalogs/{slug}` com `repSlug` = vitrine.
+  - **Trocar de fornecedor.**
+  - **Editar vitrine:** nome, frase, WhatsApp, Instagram, cor e logo.
+- Cada fornecedor tem produtos, preços, fotos, fator, pedido mínimo, revista e "Mais procurados" separados.
+- A aba Equipe não aparece para o representante.
+- **Excluir fornecedor** fica na aba Minha loja.
+
+**Vitrine pública:** `representante.html?r=SLUG` mostra todos os fornecedores ativos, com os botões "Ver catálogo" e "Revista". Abrir `loja.html?loja=SLUG-DA-VITRINE` leva para a vitrine.
+
+**Preços:** o representante vê os preços em qualquer catálogo dele, porque é o dono. O cliente segue a regra de cada fornecedor.
+
+**Acesso:** renovar, bloquear ou excluir a conta vale para todos os catálogos dela.
+
+**Administrador:**
+- No formulário de nova loja há o tipo de conta **Loja** ou **Representante**.
+- O pedido de cadastro traz o campo `conta`.
+- A lista de lojas mostra a etiqueta "Representante" e o número de fornecedores.
+
+> Requer publicar o `firestore.rules` atualizado. Ele deixa o representante criar e apagar os catálogos dos seus fornecedores e aceita o campo `conta` no pedido.

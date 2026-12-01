@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612011800">
+<link rel="stylesheet" href="css/app.css?v=202612021200">
 </head>
 <body>
 <header class="topbar">
@@ -22,6 +22,25 @@
       <a class="btn ghost" id="rb-btn" target="_blank" rel="noopener">Falar no WhatsApp</a>
     </div>
   </div>
+
+  <section class="rep-bar" id="rep-bar" aria-label="Seus fornecedores" hidden>
+    <div class="rep-top">
+      <div><b>Seus fornecedores</b> <span class="rep-count" id="rep-count"></span></div>
+      <div class="rep-actions">
+        <a class="btn sm" id="rep-hub" target="_blank" rel="noopener">Minha vitrine ↗</a>
+        <button type="button" class="btn sm" id="rep-hub-copy">Copiar link da vitrine</button>
+        <button type="button" class="btn sm" id="rep-hub-edit">Editar vitrine</button>
+        <button type="button" class="btn sm primary" id="rep-new">+ Novo fornecedor</button>
+      </div>
+    </div>
+    <nav class="rep-chips" id="rep-chips" aria-label="Escolha o fornecedor"></nav>
+  </section>
+  <section class="card rep-empty" id="rep-empty" hidden>
+    <div class="rep-empty-ic" aria-hidden="true">🗂️</div>
+    <h2>Cadastre o seu primeiro fornecedor</h2>
+    <p>Cada fornecedor ganha um <b>catálogo separado</b>: produtos, preços, fotos do Drive, capa e revista próprios. Depois você mostra todos juntos na sua <b>vitrine</b>.</p>
+    <button type="button" class="btn primary" id="rep-empty-btn">+ Cadastrar fornecedor</button>
+  </section>
 
   <div class="page-head">
     <div><h1 id="hello">Olá!</h1><p id="hello-sub">Seu catálogo em um só lugar.</p></div>
@@ -115,6 +134,11 @@
           <div class="field"><label for="s-accent">Cor de destaque</label><input id="s-accent" type="color" style="height:44px;padding:4px"></div>
           <div class="save-row"><span class="dirty" id="store-dirty" hidden>Alterações não salvas</span><button class="btn primary">Salvar dados da loja</button></div>
         </form>
+      </section>
+
+      <section class="card rep-del-card" id="rep-del-card" hidden>
+        <div class="min-head"><div><h2>Excluir este fornecedor</h2><p class="sub">Apaga o catálogo deste fornecedor, com produtos e preços. Os outros fornecedores não mudam.</p></div>
+        <button type="button" class="btn danger" id="rep-del">Excluir fornecedor</button></div>
       </section>
 
       <!-- PREÇOS PARA OS CLIENTES -->
@@ -330,6 +354,27 @@
       </section>
   </div>
 </main>
+
+<!-- Vitrine do representante -->
+<dialog id="dlg-hub" aria-labelledby="hub-title">
+  <form method="dialog" id="hub-form">
+    <h2 id="hub-title">Minha vitrine</h2>
+    <p class="hint" style="margin:-8px 0 14px">A página que mostra todos os seus fornecedores. Envie o link para os clientes.</p>
+    <div class="rv-photo-row" style="margin-bottom:12px">
+      <button type="button" class="logo-drop" id="hub-logo"><img id="hub-logo-img" alt="" hidden><span id="hub-logo-txt">+ Logo</span></button>
+      <div><label class="btn sm" for="hub-logo-file" style="margin:0">Enviar logo</label> <button type="button" class="btn sm ghost danger" id="hub-logo-del" hidden>Remover</button></div>
+    </div>
+    <input type="file" id="hub-logo-file" accept="image/*" hidden>
+    <div class="field"><label for="hub-name">Nome (você ou sua empresa)</label><input id="hub-name" maxlength="80"></div>
+    <div class="field"><label for="hub-about">Frase</label><input id="hub-about" maxlength="160" placeholder="Ex.: Representante comercial de utilidades para todo o Sul"></div>
+    <div class="row">
+      <div class="field"><label for="hub-wa">WhatsApp</label><input id="hub-wa" inputmode="tel" placeholder="11 99999-9999"></div>
+      <div class="field"><label for="hub-ig">Instagram</label><input id="hub-ig" placeholder="@seuperfil"></div>
+    </div>
+    <div class="field"><label for="hub-accent">Cor</label><input id="hub-accent" type="color" style="height:44px;padding:4px"></div>
+    <div class="dialog-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="save">Salvar vitrine</button></div>
+  </form>
+</dialog>
 
 <!-- Editor da revista -->
 <dialog id="dlg-rv" class="dlg-rv" aria-labelledby="rve-title">
@@ -566,10 +611,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612011800"></script>
-<script src="js/db.js?v=202612011800"></script>
-<script src="js/common.js?v=202612011800"></script>
-<script src="js/pix.js?v=202612011800"></script>
-<script src="js/painel.js?v=202612011800"></script>
+<script src="config.js?v=202612021200"></script>
+<script src="js/db.js?v=202612021200"></script>
+<script src="js/common.js?v=202612021200"></script>
+<script src="js/pix.js?v=202612021200"></script>
+<script src="js/painel.js?v=202612021200"></script>
 </body>
 </html>

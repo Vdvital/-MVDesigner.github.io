@@ -55,7 +55,7 @@ service cloud.firestore {
       allow create: if request.resource.data.status == 'aguardando_pagamento'
         && request.resource.data.tipo in ['novo', 'renovacao']
         && request.resource.data.keys().hasOnly(['tipo', 'status', 'loja', 'slug', 'responsavel', 'email', 'whatsapp', 'cnpj',
-             'plano', 'valor', 'dias', 'txid', 'uid', 'createdAt'])
+             'plano', 'valor', 'dias', 'txid', 'uid', 'createdAt', 'conta'])
         && (request.resource.data.tipo == 'novo' || (signedIn() && request.resource.data.uid == request.auth.uid));
       allow update: if isAdmin() || (
         resource.data.status == 'aguardando_pagamento'
@@ -121,9 +121,21 @@ service cloud.firestore {
     }
 
     // ---------------- Catálogo público (sem preços) ----------------
+    // Representante (conta 'representante'): cria e apaga os catálogos dos fornecedores dele.
+    // O catálogo novo nasce com o mesmo prazo da conta e aponta para a vitrine (repSlug).
+    function isRepresentante() { return isStoreOwner() && me().conta == 'representante'; }
+
     match /catalogs/{slug} {
       allow read: if true;
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || (isRepresentante()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.slug == slug
+        && request.resource.data.repSlug == me().slug
+        && request.resource.data.active == true
+        && request.resource.data.expiresAt == me().expiresAt
+        && request.resource.data.keys().hasOnly(['uid', 'slug', 'repSlug', 'expiresAt', 'active', 'store', 'products', 'updatedAt'])
+        && catalogActive(me().slug));
+      allow delete: if isAdmin() || (isRepresentante() && resource.data.uid == request.auth.uid && resource.data.repSlug == me().slug);
       allow update: if isAdmin() || (
         signedIn() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['store', 'products', 'updatedAt'])

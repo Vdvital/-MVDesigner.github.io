@@ -1,10 +1,82 @@
 (async () => {
   const { $, $$, esc, toast } = U;
-  const me = await U.requireLogin();
-  if (me) U.showAviso(document.getElementById("aviso-banner"), me);
-  if (!me) return;
-  if (me.role === "admin") { location.replace("admin.html"); return; }
+  const real = await U.requireLogin();
+  if (real) U.showAviso(document.getElementById("aviso-banner"), real);
+  if (!real) return;
+  if (real.role === "admin") { location.replace("admin.html"); return; }
   U.modeBanner();
+
+  /* ---------- representante: vários fornecedores, um catálogo para cada ---------- */
+  const isRep = real.conta === "representante";
+  let fornecedores = [], atual = null;
+  if (isRep) {
+    try { fornecedores = await DB.listFornecedores(real.slug); } catch { fornecedores = []; }
+    const FK = `cat_rep_f_${real.uid}`;
+    let want = new URLSearchParams(location.search).get("f");
+    try { want = want || localStorage.getItem(FK); } catch { /* ignore */ }
+    atual = fornecedores.find((f) => f.slug === want) || fornecedores[0] || null;
+    try { if (atual) localStorage.setItem(FK, atual.slug); } catch { /* ignore */ }
+    paintRepBar();
+    if (!atual) { repEmpty(); return; }
+  }
+  // dentro do painel, "me" é a conta + o catálogo que está aberto (para o representante, o fornecedor escolhido)
+  const me = isRep ? { ...real, slug: atual.slug } : real;
+
+  function paintRepBar() {
+    const bar = document.getElementById("rep-bar");
+    bar.hidden = false;
+    const hub = `${new URL("representante.html", location.href).href}?r=${encodeURIComponent(real.slug)}`;
+    $("#rep-chips").innerHTML = fornecedores.map((f) => `<a class="rep-chip ${atual && f.slug === atual.slug ? "on" : ""}" href="painel.html?f=${encodeURIComponent(f.slug)}${location.hash}">
+      ${f.store && f.store.logo ? `<img src="${esc(f.store.logo)}" alt="">` : `<span class="rep-ini" aria-hidden="true">${esc(((f.store && f.store.name) || "?").charAt(0).toUpperCase())}</span>`}
+      <span>${esc((f.store && f.store.name) || f.slug)}</span><small>${(f.products || []).length}</small></a>`).join("");
+    $("#rep-count").textContent = `${fornecedores.length} ${fornecedores.length === 1 ? "fornecedor" : "fornecedores"}`;
+    $("#rep-hub").href = hub;
+    $("#rep-hub-copy").onclick = async () => { try { await navigator.clipboard.writeText(hub); toast("Link da sua vitrine copiado."); } catch { prompt("Copie o link da vitrine:", hub); } };
+    $("#rep-new").onclick = novoFornecedor;
+    $("#rep-hub-edit").onclick = editarVitrine;
+  }
+  let hubLogo = "";
+  async function editarVitrine() {
+    const dlg = $("#dlg-hub");
+    let hub = null;
+    try { hub = await DB.getMyCatalog(real); } catch { hub = null; }
+    if (!hub) return toast("Não encontrei a sua vitrine. Fale com o administrador.", "err");
+    const s = hub.store || {};
+    hubLogo = s.logo || "";
+    $("#hub-name").value = s.name || real.name || ""; $("#hub-about").value = s.about || "";
+    $("#hub-wa").value = s.whatsapp || real.whatsapp || ""; $("#hub-ig").value = s.instagram || ""; $("#hub-accent").value = s.accent || "#ff6a36";
+    const paint = () => { $("#hub-logo-img").hidden = !hubLogo; if (hubLogo) $("#hub-logo-img").src = hubLogo; $("#hub-logo-txt").hidden = !!hubLogo; $("#hub-logo-del").hidden = !hubLogo; };
+    paint();
+    $("#hub-logo").onclick = () => $("#hub-logo-file").click();
+    $("#hub-logo-file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { hubLogo = await U.squareIcon(f, 256); paint(); } catch (err) { toast(err.message, "err"); } e.target.value = ""; };
+    $("#hub-logo-del").onclick = () => { hubLogo = ""; paint(); };
+    dlg.onclose = async () => {
+      if (dlg.returnValue !== "save") return;
+      const store2 = { ...s, name: $("#hub-name").value.trim() || real.name, about: $("#hub-about").value.trim(), whatsapp: $("#hub-wa").value.replace(/\D/g, ""),
+        instagram: $("#hub-ig").value.trim().replace(/^@/, ""), accent: $("#hub-accent").value, logo: hubLogo };
+      try { await DB.saveMyCatalog(real, { store: store2, products: [] }); toast("Vitrine salva!"); } catch (err) { toast(err.message, "err"); }
+    };
+    dlg.showModal();
+  }
+  async function novoFornecedor() {
+    const nome = await U.ask({ title: "Novo fornecedor", text: "Cada fornecedor ganha um catálogo separado, com os produtos, preços, capa e revista dele.", input: { placeholder: "Nome do fornecedor. Ex.: AIH Line" }, ok: "Criar catálogo" });
+    if (!nome || !nome.trim()) return;
+    try {
+      const f = await DB.createFornecedor(real, { name: nome.trim() });
+      toast(`Fornecedor ${nome.trim()} criado!`);
+      location.href = `painel.html?f=${encodeURIComponent(f.slug)}#produtos`;
+    } catch (e) { toast(e.message, "err"); }
+  }
+  function repEmpty() {
+    document.querySelectorAll(".tabs-nav, .tab-panel, #onboarding, .head-actions").forEach((el) => { el.hidden = true; el.style.display = "none"; });
+    $("#hello").textContent = `Olá, ${real.name.split(" ")[0]}!`;
+    $("#hello-sub").textContent = "Sua conta de representante está pronta.";
+    $("#me-email").textContent = real.email;
+    $("#open-catalog").hidden = true;
+    $("#logout").onclick = (e) => U.logout(e.currentTarget);
+    $("#rep-empty").hidden = false;
+    $("#rep-empty-btn").onclick = novoFornecedor;
+  }
 
   let cat = await DB.getMyCatalog(me);
   if (!cat) { toast("Catálogo não encontrado. Fale com o administrador.", "err"); return; }
@@ -15,6 +87,16 @@
   const link = `${new URL("loja.html", location.href).href}?loja=${encodeURIComponent(me.slug)}`;
   $("#me-email").textContent = me.email;
   $("#hello").textContent = `Olá, ${me.name.split(" ")[0]}!`;
+  if (isRep) {
+    $("#hello-sub").textContent = `Fornecedor: ${store.name || atual.slug}`;
+    document.querySelectorAll('[data-tab="equipe"], .tab-panel[data-panel="equipe"]').forEach((el) => { el.hidden = true; el.style.display = "none"; });
+    $("#rep-del-card").hidden = false;
+    $("#rep-del").onclick = async () => {
+      if (!(await U.ask({ title: `Excluir o fornecedor ${store.name || atual.slug}?`, text: "O catálogo, os produtos e os preços deste fornecedor serão apagados. Isso não pode ser desfeito.", ok: "Excluir fornecedor", danger: true }))) return;
+      try { await DB.deleteFornecedor(real, me.slug); try { localStorage.removeItem(`cat_rep_f_${real.uid}`); } catch { /* ignore */ } toast("Fornecedor excluído."); location.href = "painel.html"; }
+      catch (e) { toast(e.message, "err"); }
+    };
+  }
   $("#open-catalog").href = link;
   $("#cat-link").value = link;
   $("#logout").onclick = (e) => U.logout(e.currentTarget);
@@ -56,7 +138,7 @@
       { done: products.length > 0, tab: "produtos", t: "Importe seus produtos", d: "Envie a planilha do Excel ou cadastre um a um." },
       { done: products.length > 0 && withPhoto >= Math.ceil(products.length / 2), tab: "fotos", t: "Ligue as fotos do Drive", d: "As fotos entram sozinhas pelo código." },
       { done: !!(store.whatsapp && (store.cover || store.about)), tab: "loja", t: "Personalize a loja", d: "Capa, frase e WhatsApp de contato." },
-      { done: members.length > 0, tab: "equipe", t: "Crie a equipe", d: "Vendedores e representantes veem os preços." },
+      ...(isRep ? [] : [{ done: members.length > 0, tab: "equipe", t: "Crie a equipe", d: "Vendedores e representantes veem os preços." }]),
       { done: !!st.shared, tab: "compartilhar", t: "Compartilhe o link", d: "Envie o catálogo aos clientes." }
     ];
     const n = steps.filter((s) => s.done).length;
@@ -790,7 +872,7 @@
   $("#fat-cancel").onclick = () => dlgFator.close();
   async function saveFator(aj, msg) {
     try {
-      await DB.saveAjustes(aj); ajustes = aj;
+      await DB.saveAjustes(aj, me.slug); ajustes = aj;
       if (store.mostrarPrecos) await save(); // refaz os preços que os clientes veem
       dlgFator.close(); paintFatorBtn(); renderProducts(); paintShowPrices(); toast(msg);
     } catch (e) { toast(e.message, "err"); }
@@ -924,7 +1006,7 @@
     pixTx = Pix.newTxid("RN");
     const novo = Math.max(Date.now(), me.expiresAt || 0) + plano.dias * DB.DAY;
     $("#pix-sub").textContent = `Plano ${plano.nome} · ${Pix.money(plano.valor)} · +${plano.dias} dias (acesso até ${U.date(novo)} depois da liberação).`;
-    const code = await Pix.mountPay($("#pix-area"), { valor: plano.valor, txid: pixTx, descricao: `Renovacao ${me.slug}` });
+    const code = await Pix.mountPay($("#pix-area"), { valor: plano.valor, txid: pixTx, descricao: `Renovacao ${real.slug}` });
     $("#pix-paid").hidden = !code;
     $("#pix-paid").textContent = "✓ Já paguei";
   }
@@ -944,7 +1026,7 @@
     if (dlgPix.returnValue !== "paid" || !pixTx) return;
     const plano = renewPlan || Pix.cfg().plano;
     try {
-      const id = await DB.createPedido({ tipo: "renovacao", loja: store.name || me.name, slug: me.slug, responsavel: me.responsavel || me.name,
+      const id = await DB.createPedido({ tipo: "renovacao", loja: isRep ? real.name : store.name || me.name, slug: real.slug, responsavel: me.responsavel || me.name,
         email: me.email, whatsapp: store.whatsapp || me.whatsapp || "", cnpj: me.cnpj || "", plano: plano.nome, valor: plano.valor, dias: plano.dias, txid: pixTx });
       await DB.pedidoPago(id);
       const text = [`Olá! Paguei a renovação do *Catálogo Online* por Pix. Segue o comprovante.`, "",

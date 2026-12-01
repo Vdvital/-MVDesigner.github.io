@@ -14,13 +14,14 @@
   if (!cat) return fail("Catálogo não encontrado. Confira o link recebido.");
   if (DB.accessStatus(cat) !== "ativo") return fail("Este catálogo está temporariamente fora do ar.");
 
+  if (cat.hub) { location.replace(`representante.html?r=${encodeURIComponent(slug)}`); return; } // vitrine do representante
   const store = cat.store || {};
   let products = (cat.products || []).filter((p) => p.code);
 
   /* ---------- quem está vendo: preços só para loja, vendedores e representantes ---------- */
   let viewer = null;
   try { viewer = await DB.current(); } catch { viewer = null; }
-  const isStaff = !!viewer && (viewer.role === "admin" || (viewer.slug === slug && ["user", ...DB.TEAM].includes(viewer.role)));
+  const isStaff = !!viewer && (viewer.role === "admin" || (viewer.slug === slug && ["user", ...DB.TEAM].includes(viewer.role)) || (viewer.role === "user" && cat.uid === viewer.uid));
   if (viewer) U.presence(viewer);
   // Modo apresentação: a equipe mostra os produtos ao cliente sem nenhum preço na tela
   const presentation = new URLSearchParams(location.search).get("apresentacao") === "1";
@@ -60,7 +61,7 @@
     $("#staff-logout").onclick = (e) => U.logout(e.currentTarget, "reload");
     if (viewer.role === "user" || viewer.role === "admin") {
       $("#staff-panel").hidden = false;
-      $("#staff-panel").href = viewer.role === "admin" ? "admin.html" : "painel.html";
+      $("#staff-panel").href = viewer.role === "admin" ? "admin.html" : viewer.slug !== slug ? `painel.html?f=${encodeURIComponent(slug)}` : "painel.html";
     }
   } else {
     $("#staff-login").hidden = false;

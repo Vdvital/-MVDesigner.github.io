@@ -4,34 +4,66 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Entrar | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612011800">
+<link rel="stylesheet" href="css/app.css?v=202612021200">
 </head>
 <body>
 <main class="login enter">
   <section class="login-art" aria-hidden="true">
     <a class="brand" href="../portfolio/">mv<span>catálogo online</span></a>
-    <h1><span class="ln">Seus produtos.</span><span class="ln">Um link.</span><span class="ln">Pronto pra vender.</span></h1>
-    <p style="max-width:360px;margin:0;font-weight:600">Fotos direto do Google Drive, planilha do Excel e promoções em destaque.</p>
+    <h1 data-for="lojas"><span class="ln">Seus produtos.</span><span class="ln">Um link.</span><span class="ln">Pronto pra vender.</span></h1>
+    <p data-for="lojas" style="max-width:360px;margin:0;font-weight:600">Fotos direto do Google Drive, planilha do Excel e promoções em destaque.</p>
+    <h1 data-for="rep" hidden><span class="ln">Todos os seus</span><span class="ln">fornecedores.</span><span class="ln">Um só lugar.</span></h1>
+    <p data-for="rep" hidden style="max-width:380px;margin:0;font-weight:600">Um catálogo para cada fornecedor, orçamento em PDF e a sua vitrine com todos eles.</p>
   </section>
   <section class="login-form">
+    <div class="who-tabs" role="tablist" aria-label="Tipo de acesso">
+      <button type="button" role="tab" data-who="lojas" aria-selected="true">Lojas</button>
+      <button type="button" role="tab" data-who="rep" aria-selected="false">Para representantes</button>
+    </div>
     <form id="login-form" novalidate>
-      <h2>Entrar</h2>
-      <p>Lojas, vendedores e representantes entram aqui.</p>
+      <h2 id="login-title">Entrar</h2>
+      <p id="login-sub">Lojas, vendedores e representantes entram aqui.</p>
+      <ul class="rep-perks" id="rep-perks" hidden>
+        <li><b>Cadastre quantos fornecedores quiser</b><span>cada um com o seu catálogo separado</span></li>
+        <li><b>Produtos, preços e fotos de cada fornecedor</b><span>pelo Excel e pelo Google Drive</span></li>
+        <li><b>Orçamento em PDF e revista</b><span>para apresentar e mandar no WhatsApp</span></li>
+        <li><b>Sua vitrine</b><span>um link com todos os fornecedores para os clientes</span></li>
+      </ul>
       <div id="msg" class="alert" role="alert" hidden></div>
       <a class="btn renew-login" id="renew-login" target="_blank" rel="noopener" hidden>Renovar meu plano pelo WhatsApp</a>
       <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required data-toggle-pass></div>
       <button type="button" class="link-btn" id="forgot">Esqueci minha senha</button>
       <button class="btn primary" style="width:100%;margin-top:6px" id="submit">Entrar</button>
-      <a class="signup-cta" href="cadastro.html"><span>Ainda não tem conta?</span><b>Assine o plano e crie seu catálogo →</b></a>
+      <a class="signup-cta" id="signup-cta" href="cadastro.html"><span>Ainda não tem conta?</span><b>Assine o plano e crie seu catálogo →</b></a>
       <p class="hint" id="demo-hint" hidden>Modo de teste — administrador padrão: <code>admin@catalogo.com</code> / <code>admin123</code></p>
       <div class="trust" data-trust="login" role="list"></div>
     </form>
   </section>
 </main>
-<script src="config.js?v=202612011800"></script>
-<script src="js/db.js?v=202612011800"></script>
-<script src="js/common.js?v=202612011800"></script>
+<script src="config.js?v=202612021200"></script>
+<script src="js/db.js?v=202612021200"></script>
+<script src="js/common.js?v=202612021200"></script>
+<script>
+/* abas: Lojas / Para representantes */
+(function () {
+  const set = (who) => {
+    document.querySelectorAll("[data-who]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.who === who)));
+    document.querySelectorAll("[data-for]").forEach((el) => { el.hidden = el.dataset.for !== who; });
+    const rep = who === "rep";
+    document.getElementById("login-title").textContent = rep ? "Área do representante" : "Entrar";
+    document.getElementById("login-sub").textContent = rep ? "Representa várias marcas? Organize um catálogo para cada fornecedor." : "Lojas, vendedores e representantes entram aqui.";
+    document.getElementById("rep-perks").hidden = !rep;
+    const cta = document.getElementById("signup-cta");
+    cta.href = rep ? "cadastro.html?conta=representante" : "cadastro.html";
+    cta.querySelector("b").textContent = rep ? "Crie sua conta de representante →" : "Assine o plano e crie seu catálogo →";
+    document.querySelector(".login").classList.toggle("is-rep", rep);
+    if (location.hash !== (rep ? "#representantes" : "")) history.replaceState(null, "", rep ? "#representantes" : location.pathname + location.search);
+  };
+  document.querySelectorAll("[data-who]").forEach((b) => b.addEventListener("click", () => set(b.dataset.who)));
+  if (location.hash === "#representantes") set("rep");
+})();
+</script>
 <script>
 (async () => {
   const msg = U.$("#msg");
