@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612021400">
+<link rel="stylesheet" href="css/app.css?v=202612021800">
 </head>
 <body>
 <header class="topbar">
@@ -25,21 +25,27 @@
 
   <section class="rep-bar" id="rep-bar" aria-label="Seus fornecedores" hidden>
     <div class="rep-top">
-      <div><b>Seus fornecedores</b> <span class="rep-count" id="rep-count"></span></div>
+      <div><b>Importadores que você representa</b> <span class="rep-count" id="rep-count"></span></div>
       <div class="rep-actions">
         <a class="btn sm" id="rep-hub" target="_blank" rel="noopener">Minha vitrine ↗</a>
         <button type="button" class="btn sm" id="rep-hub-copy">Copiar link da vitrine</button>
         <button type="button" class="btn sm" id="rep-hub-edit">Editar vitrine</button>
-        <button type="button" class="btn sm primary" id="rep-new">+ Novo fornecedor</button>
+        <button type="button" class="btn sm" id="rep-edit">Editar importador</button>
+        <label class="btn sm" for="rep-xls" style="margin:0">📥 Planilha de vários</label>
+        <button type="button" class="btn sm ghost" id="rep-model">Modelo</button>
+        <button type="button" class="btn sm primary" id="rep-new">+ Novo importador</button>
+        <input type="file" id="rep-xls" accept=".xlsx,.xls,.csv" hidden>
       </div>
     </div>
     <nav class="rep-chips" id="rep-chips" aria-label="Escolha o fornecedor"></nav>
   </section>
   <section class="card rep-empty" id="rep-empty" hidden>
     <div class="rep-empty-ic" aria-hidden="true">🗂️</div>
-    <h2>Cadastre o seu primeiro fornecedor</h2>
-    <p>Cada fornecedor ganha um <b>catálogo separado</b>: produtos, preços, fotos do Drive, capa e revista próprios. Depois você mostra todos juntos na sua <b>vitrine</b>.</p>
-    <button type="button" class="btn primary" id="rep-empty-btn">+ Cadastrar fornecedor</button>
+    <h2>Cadastre o primeiro importador que você representa</h2>
+    <p>Cada importador ganha um <b>catálogo separado</b>: logo, produtos, preços, fotos do Drive, capa, revista e o <b>desconto máximo</b> que você pode dar. Depois você mostra todos juntos na sua <b>vitrine</b>.</p>
+    <div class="rep-empty-act"><button type="button" class="btn primary" id="rep-empty-btn">+ Cadastrar importador</button>
+      <label class="btn" for="rep-xls" style="margin:0">📥 Enviar planilha de vários importadores</label>
+      <button type="button" class="btn ghost" id="rep-empty-model">Baixar modelo da planilha</button></div>
   </section>
 
   <div class="page-head">
@@ -355,6 +361,41 @@
   </div>
 </main>
 
+<!-- Importador que o representante representa -->
+<dialog id="dlg-forn" aria-labelledby="forn-title">
+  <form method="dialog" id="forn-form">
+    <h2 id="forn-title">Novo importador</h2>
+    <p class="hint" style="margin:-8px 0 14px" id="forn-sub">Cada importador ganha um catálogo separado, com os produtos, preços, capa e revista dele.</p>
+    <div class="rv-photo-row" style="margin-bottom:12px">
+      <button type="button" class="logo-drop" id="forn-logo"><img id="forn-logo-img" alt="" hidden><span id="forn-logo-txt">+ Logo</span></button>
+      <div><p class="hint" style="margin:0 0 8px">Logo do importador. Aparece no catálogo, na revista, no orçamento e na sua vitrine.</p>
+        <label class="btn sm" for="forn-logo-file" style="margin:0">Enviar logo</label> <button type="button" class="btn sm ghost danger" id="forn-logo-del" hidden>Remover</button></div>
+    </div>
+    <input type="file" id="forn-logo-file" accept="image/*" hidden>
+    <div class="field"><label for="forn-name">Nome do importador</label><input id="forn-name" maxlength="80" required placeholder="Ex.: AIH Line"></div>
+    <div class="row">
+      <div class="field"><label for="forn-desc">Desconto máximo que você pode dar</label>
+        <div class="pct-in"><input id="forn-desc" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="0"><span>%</span></div>
+        <p class="hint">No orçamento você escolhe o desconto, até este limite. Só você vê.</p></div>
+      <div class="field"><label for="forn-cor">Cor do catálogo</label><input id="forn-cor" type="color" style="height:44px;padding:4px"></div>
+    </div>
+    <div class="dialog-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="save" id="forn-save">Salvar importador</button></div>
+  </form>
+</dialog>
+
+<!-- Planilha com vários fornecedores -->
+<dialog id="dlg-repimp" aria-labelledby="ri-title">
+  <form method="dialog">
+    <h2 id="ri-title">Planilha de vários importadores</h2>
+    <p class="hint" id="ri-info" style="margin:-8px 0 12px"></p>
+    <ul class="ri-list" id="ri-list"></ul>
+    <label><input type="radio" name="ri-mode" value="merge" checked style="width:auto"> Atualizar e adicionar (mantém os outros produtos de cada importador)</label>
+    <label style="margin-top:8px"><input type="radio" name="ri-mode" value="replace" style="width:auto"> Substituir os produtos dos importadores da planilha</label>
+    <p class="hint" id="ri-progress" hidden></p>
+    <div class="dialog-actions"><button class="btn ghost" value="cancel" id="ri-cancel">Cancelar</button><button type="button" class="btn primary" id="ri-go">Importar</button></div>
+  </form>
+</dialog>
+
 <!-- Vitrine do representante -->
 <dialog id="dlg-hub" aria-labelledby="hub-title">
   <form method="dialog" id="hub-form">
@@ -611,10 +652,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612021400"></script>
-<script src="js/db.js?v=202612021400"></script>
-<script src="js/common.js?v=202612021400"></script>
-<script src="js/pix.js?v=202612021400"></script>
-<script src="js/painel.js?v=202612021400"></script>
+<script src="config.js?v=202612021800"></script>
+<script src="js/db.js?v=202612021800"></script>
+<script src="js/common.js?v=202612021800"></script>
+<script src="js/pix.js?v=202612021800"></script>
+<script src="js/painel.js?v=202612021800"></script>
 </body>
 </html>

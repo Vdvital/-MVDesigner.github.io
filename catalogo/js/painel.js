@@ -32,8 +32,12 @@
     $("#rep-count").textContent = `${fornecedores.length} ${fornecedores.length === 1 ? "fornecedor" : "fornecedores"}`;
     $("#rep-hub").href = hub;
     $("#rep-hub-copy").onclick = async () => { try { await navigator.clipboard.writeText(hub); toast("Link da sua vitrine copiado."); } catch { prompt("Copie o link da vitrine:", hub); } };
-    $("#rep-new").onclick = novoFornecedor;
+    $("#rep-new").onclick = () => abrirImportador(null);
+    $("#rep-edit").hidden = !atual;
+    $("#rep-edit").onclick = () => abrirImportador(atual);
     $("#rep-hub-edit").onclick = editarVitrine;
+    $("#rep-model").onclick = modeloVarios;
+    $("#rep-xls").onchange = planilhaVarios;
   }
   let hubLogo = "";
   async function editarVitrine() {
@@ -58,15 +62,106 @@
     };
     dlg.showModal();
   }
-  async function novoFornecedor() {
-    const nome = await U.ask({ title: "Novo fornecedor", text: "Cada fornecedor ganha um catálogo separado, com os produtos, preços, capa e revista dele.", input: { placeholder: "Nome do fornecedor. Ex.: AIH Line" }, ok: "Criar catálogo" });
-    if (!nome || !nome.trim()) return;
-    try {
-      const f = await DB.createFornecedor(real, { name: nome.trim() });
-      toast(`Fornecedor ${nome.trim()} criado!`);
-      location.href = `painel.html?f=${encodeURIComponent(f.slug)}#produtos`;
-    } catch (e) { toast(e.message, "err"); }
+  /* ---------- importador (fornecedor que o representante representa): nome, logo, cor e desconto máximo ---------- */
+  var fornLogo = ""; // var: estas funções também rodam na tela vazia (antes do resto do painel carregar)
+  async function abrirImportador(f) {
+    const dlg = $("#dlg-forn"), editing = !!f;
+    let aj = null, c = null;
+    if (editing) {
+      try { c = await DB.getMyCatalog({ ...real, slug: f.slug }); aj = await DB.getAjustes(f.slug); } catch { /* segue */ }
+    }
+    const st = (c && c.store) || {};
+    fornLogo = st.logo || "";
+    $("#forn-title").textContent = editing ? "Editar importador" : "Novo importador";
+    $("#forn-sub").hidden = editing;
+    $("#forn-name").value = editing ? st.name || "" : "";
+    $("#forn-desc").value = aj && aj.descontoMax ? String(aj.descontoMax) : "";
+    $("#forn-cor").value = st.accent || "#ff6a36";
+    const paint = () => { $("#forn-logo-img").hidden = !fornLogo; if (fornLogo) $("#forn-logo-img").src = fornLogo; $("#forn-logo-txt").hidden = !!fornLogo; $("#forn-logo-del").hidden = !fornLogo; };
+    paint();
+    $("#forn-logo").onclick = () => $("#forn-logo-file").click();
+    $("#forn-logo-file").onchange = async (e) => { const fl = e.target.files[0]; if (!fl) return; try { fornLogo = await U.squareIcon(fl, 256); paint(); } catch (err) { toast(err.message, "err"); } e.target.value = ""; };
+    $("#forn-logo-del").onclick = () => { fornLogo = ""; paint(); };
+    $("#forn-form").onsubmit = async (e) => {
+      if (e.submitter && e.submitter.value !== "save") return;
+      e.preventDefault();
+      const nome = $("#forn-name").value.trim();
+      const desc = Math.min(100, Math.max(0, Number(String($("#forn-desc").value).replace(",", ".")) || 0));
+      if (nome.length < 2) { $("#forn-name").focus(); return toast("Informe o nome do importador.", "err"); }
+      const btn = $("#forn-save"); btn.disabled = true;
+      try {
+        const slug = editing ? f.slug : (await DB.createFornecedor(real, { name: nome })).slug;
+        const prof = { ...real, slug };
+        const cur = editing ? c : await DB.getMyCatalog(prof);
+        const curStore = (cur && cur.store) || {};
+        await DB.saveMyCatalog(prof, { store: { ...curStore, name: nome, logo: fornLogo, accent: $("#forn-cor").value, whatsapp: curStore.whatsapp || await repWhatsapp() }, products: (cur && cur.products) || [] });
+        await DB.saveAjustes({ fator: 1, arred: "centavo", ...(aj || {}), descontoMax: desc }, slug);
+        dlg.close();
+        toast(editing ? "Importador atualizado!" : `Importador ${nome} cadastrado!`);
+        location.href = `painel.html?f=${encodeURIComponent(slug)}${editing ? location.hash : "#produtos"}`;
+      } catch (err) { toast(err.message, "err"); }
+      btn.disabled = false;
+    };
+    dlg.showModal(); setTimeout(() => $("#forn-name").focus(), 50);
   }
+  /** WhatsApp que recebe os pedidos dos clientes nos catálogos do representante: o da vitrine (ou o do cadastro). */
+  async function repWhatsapp() {
+    try { const hub = await DB.getMyCatalog(real); return String((hub && hub.store && hub.store.whatsapp) || real.whatsapp || "").replace(/\D/g, ""); }
+    catch { return String(real.whatsapp || "").replace(/\D/g, ""); }
+  }
+
+  /* ---------- planilha com vários importadores (coluna "Fornecedor") ---------- */
+  function normName(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function modeloVarios() { U.exportProductsToExcel([], "modelo-varios-importadores.xlsx", { fornecedor: true }).catch((e) => toast(e.message, "err")); }
+  var riGroups = [];
+  async function planilhaVarios(e) {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    let rows;
+    try { rows = await U.readProductsFromExcel(file); } catch (err) { return toast(err.message, "err"); }
+    if (!rows.some((r) => r.fornecedor)) return toast("A planilha precisa da coluna \"Fornecedor\" (ou \"Importador\"). Baixe o modelo.", "err");
+    const semForn = rows.filter((r) => !r.fornecedor).length;
+    const map = new Map();
+    rows.filter((r) => r.fornecedor).forEach((r) => {
+      const k = normName(r.fornecedor);
+      if (!map.has(k)) map.set(k, { name: r.fornecedor, items: [] });
+      const { fornecedor, ...p } = r; map.get(k).items.push(p);
+    });
+    riGroups = [...map.values()].map((g) => ({ ...g, existing: fornecedores.find((f) => normName(f.store && f.store.name) === normName(g.name)) || null }));
+    $("#ri-info").textContent = `${rows.length - semForn} produtos de ${riGroups.length} ${riGroups.length === 1 ? "importador" : "importadores"} em "${file.name}".${semForn ? ` ${semForn} linhas sem fornecedor serão ignoradas.` : ""}`;
+    $("#ri-list").innerHTML = riGroups.map((g) => `<li><b>${esc(g.name)}</b><span>${g.items.length} ${g.items.length === 1 ? "produto" : "produtos"}</span><small class="${g.existing ? "" : "novo"}">${g.existing ? "atualiza o catálogo" : "novo importador"}</small></li>`).join("");
+    $("#ri-progress").hidden = true; $("#ri-go").disabled = false; $("#ri-go").onclick = riImport;
+    $("#dlg-repimp").showModal();
+  }
+  async function riImport() {
+    const mode = $("#dlg-repimp").querySelector("input[name=ri-mode]:checked").value;
+    const go = $("#ri-go"); go.disabled = true; $("#ri-cancel").disabled = true;
+    const prog = $("#ri-progress"); prog.hidden = false;
+    const wa = await repWhatsapp();
+    let firstSlug = null, ok = 0;
+    for (const [i, g] of riGroups.entries()) {
+      prog.textContent = `Importando ${i + 1} de ${riGroups.length}: ${g.name}…`;
+      try {
+        const slug = g.existing ? g.existing.slug : (await DB.createFornecedor(real, { name: g.name })).slug;
+        const prof = { ...real, slug };
+        const c = await DB.getMyCatalog(prof);
+        const st = { ...((c && c.store) || {}), name: (c && c.store && c.store.name) || g.name, whatsapp: (c && c.store && c.store.whatsapp) || wa };
+        const old = new Map(((c && c.products) || []).map((p) => [String(p.code), p]));
+        const incoming = g.items.map((p) => ({ ...p, images: old.get(String(p.code))?.images || [] }));
+        let list;
+        if (mode === "replace") list = incoming;
+        else { const byCode = new Map(old); incoming.forEach((p) => byCode.set(String(p.code), { ...byCode.get(String(p.code)), ...p })); list = [...byCode.values()]; }
+        if (st.driveFolderId && CATALOGO_CONFIG.googleApiKey) { try { list = U.matchImages(list, await U.driveList(st.driveFolderId)).products; } catch { /* sem fotos */ } }
+        await DB.saveMyCatalog(prof, { store: st, products: list });
+        firstSlug = firstSlug || slug; ok++;
+      } catch (err) { toast(`${g.name}: ${err.message}`, "err"); }
+    }
+    prog.textContent = `Pronto! ${ok} de ${riGroups.length} importadores atualizados.`;
+    toast(`Planilha importada: ${ok} ${ok === 1 ? "importador" : "importadores"}.`);
+    $("#ri-cancel").disabled = false;
+    setTimeout(() => { location.href = `painel.html?f=${encodeURIComponent((atual && atual.slug) || firstSlug)}#produtos`; }, 700);
+  };
+
   function repEmpty() {
     document.querySelectorAll(".tabs-nav, .tab-panel, #onboarding, .head-actions").forEach((el) => { el.hidden = true; el.style.display = "none"; });
     $("#hello").textContent = `Olá, ${real.name.split(" ")[0]}!`;
@@ -75,7 +170,8 @@
     $("#open-catalog").hidden = true;
     $("#logout").onclick = (e) => U.logout(e.currentTarget);
     $("#rep-empty").hidden = false;
-    $("#rep-empty-btn").onclick = novoFornecedor;
+    $("#rep-empty-btn").onclick = () => abrirImportador(null);
+    $("#rep-empty-model").onclick = modeloVarios;
   }
 
   let cat = await DB.getMyCatalog(me);
@@ -88,7 +184,7 @@
   $("#me-email").textContent = me.email;
   $("#hello").textContent = `Olá, ${me.name.split(" ")[0]}!`;
   if (isRep) {
-    $("#hello-sub").textContent = `Fornecedor: ${store.name || atual.slug}`;
+    $("#hello-sub").textContent = `Importador: ${store.name || atual.slug}${ajustes && ajustes.descontoMax ? ` · você pode dar até ${String(ajustes.descontoMax).replace(".", ",")}% de desconto` : ""}`;
     document.querySelectorAll('[data-tab="equipe"], .tab-panel[data-panel="equipe"]').forEach((el) => { el.hidden = true; el.style.display = "none"; });
     $("#rep-del-card").hidden = false;
     $("#rep-del").onclick = async () => {
@@ -452,7 +548,7 @@
   });
   async function applyImport(mode) {
     const old = new Map(products.map((p) => [String(p.code), p]));
-    const incoming = pending.map((p) => ({ ...p, images: old.get(String(p.code))?.images || [] }));
+    const incoming = pending.map(({ fornecedor, ...p }) => ({ ...p, images: old.get(String(p.code))?.images || [] }));
     if (mode === "replace") products = incoming;
     else {
       const byCode = new Map(products.map((p) => [String(p.code), p]));
@@ -547,7 +643,7 @@
 
   /* ---------- histórico de orçamentos ---------- */
   var quotes = null; // var: a aba pode ser aberta pelo endereço (#orcamentos) antes desta linha
-  function qTotal(q) { return (q.items || []).reduce((t, it) => t + (it.unit != null ? it.unit * it.qty : 0), 0); }
+  function qTotal(q) { const t = (q.items || []).reduce((s, it) => s + (it.unit != null ? it.unit * it.qty : 0), 0); return t * (1 - (Number(q.desconto) || 0) / 100); }
   async function loadQuotes(force) {
     if (quotes && !force) return renderQuotes();
     try { quotes = await DB.listQuotes(me); }
@@ -871,6 +967,7 @@
   $$("#fat-arred [data-a]").forEach((b) => b.addEventListener("click", () => { fatArred = b.dataset.a; fatPreview(); }));
   $("#fat-cancel").onclick = () => dlgFator.close();
   async function saveFator(aj, msg) {
+    aj = { ...(ajustes || {}), ...aj };
     try {
       await DB.saveAjustes(aj, me.slug); ajustes = aj;
       if (store.mostrarPrecos) await save(); // refaz os preços que os clientes veem

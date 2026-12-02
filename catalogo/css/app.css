@@ -913,3 +913,15 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 @media(prefers-reduced-motion:reduce){.who-pill,.art-rep-bg,.art-orbs i{transition:none}.login-art h1.swap-in .ln,.login-art p.swap-in,#login-title.swap-in,#login-sub.swap-in,#signup-cta.swap-in,#rep-perks.swap-in li,#rep-perks.swap-in li::before,.login-art.swap-pulse,.login.is-rep .art-orbs i{animation:none}}
 
 .wrong-side-btn{display:flex;margin-top:10px;width:100%;justify-content:center}
+
+/* ---------- importador e planilha de vários ---------- */
+.pct-in{display:flex;align-items:center;gap:8px}
+.pct-in input{max-width:120px}
+.pct-in span{font-weight:800;color:var(--muted)}
+.ri-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.ri-list li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.ri-list span{color:var(--muted)}
+.ri-list small{font-weight:700;color:var(--muted)}
+.ri-list small.novo{color:var(--ok)}
+.rep-empty-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#rep-edit[hidden]{display:none}

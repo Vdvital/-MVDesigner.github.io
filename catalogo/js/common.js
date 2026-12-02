@@ -421,6 +421,7 @@
   }));
 
   const COLS = [
+    { key: "fornecedor", label: "Fornecedor", alias: ["fornecedor", "importador", "importadora", "fabricante", "representada"] },
     { key: "code", label: "Código", alias: ["codigo", "cod", "cód", "sku", "ref", "referencia", "referência", "código"] },
     { key: "name", label: "Nome", alias: ["nome", "produto", "descricao curta", "titulo", "título", "item"] },
     { key: "description", label: "Descrição", alias: ["descricao", "descrição", "detalhes", "obs", "observacao"] },
@@ -461,13 +462,16 @@
       ...(map.tags ? U.parseTags(r[map.tags]) : {}),
       // coluna Cores: "Azul, Rosa, Verde" (sem a coluna, mantém as cores já cadastradas)
       ...(map.colors ? { colors: U.parseColors(r[map.colors]) } : {}),
+      // planilha do representante: em qual fornecedor o produto entra
+      ...(map.fornecedor ? { fornecedor: String(r[map.fornecedor] ?? "").trim() } : {}),
       images: []
     })).filter((p) => p.code);
   };
 
-  U.exportProductsToExcel = async (products, filename) => {
+  U.exportProductsToExcel = async (products, filename, opts = {}) => {
     const XLSX = await U.loadXLSX();
     const data = products.map((p) => ({
+      ...(opts.fornecedor ? { "Fornecedor": p.fornecedor || opts.fornecedor } : {}),
       "Código": p.code, "Nome": p.name, "Descrição": p.description, "Categoria": p.category,
       "Preço": p.price ?? "", "Preço promocional": p.promoPrice ?? "",
       "Qtd. por caixa": p.boxQty ?? "",
@@ -475,8 +479,8 @@
       "Cores": U.colorsText(p),
       "Link da imagem": p.images && p.images.length ? U.driveImg(p.images[0], 1200) : (p.imageUrl || "")
     }));
-    const ws = XLSX.utils.json_to_sheet(data.length ? data : [{ "Código": "1020", "Nome": "Garrafa térmica 1L", "Descrição": "Aço inox, mantém a temperatura por 12h", "Categoria": "Utilidades", "Preço": 89.9, "Preço promocional": 69.9, "Qtd. por caixa": 12, "Tag": "Novidade, Promoção", "Cores": "Azul, Rosa, Verde, Lilás", "Link da imagem": "" }]);
-    ws["!cols"] = [{ wch: 12 }, { wch: 32 }, { wch: 44 }, { wch: 18 }, { wch: 10 }, { wch: 18 }, { wch: 15 }, { wch: 20 }, { wch: 28 }, { wch: 40 }];
+    const ws = XLSX.utils.json_to_sheet(data.length ? data : [{ ...(opts.fornecedor ? { "Fornecedor": typeof opts.fornecedor === "string" ? opts.fornecedor : "AIH Line" } : {}), "Código": "1020", "Nome": "Garrafa térmica 1L", "Descrição": "Aço inox, mantém a temperatura por 12h", "Categoria": "Utilidades", "Preço": 89.9, "Preço promocional": 69.9, "Qtd. por caixa": 12, "Tag": "Novidade, Promoção", "Cores": "Azul, Rosa, Verde, Lilás", "Link da imagem": "" }]);
+    ws["!cols"] = [...(opts.fornecedor ? [{ wch: 22 }] : []), { wch: 12 }, { wch: 32 }, { wch: 44 }, { wch: 18 }, { wch: 10 }, { wch: 18 }, { wch: 15 }, { wch: 20 }, { wch: 28 }, { wch: 40 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Produtos");
     XLSX.writeFile(wb, filename);

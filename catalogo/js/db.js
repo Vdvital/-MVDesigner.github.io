@@ -608,7 +608,7 @@
     },
     async saveAjustes(aj, slug) {
       const me = await this.current(); if (!me || me.role !== "user") throw new Error("Só a loja pode mudar o fator de preço.");
-      await this._cat(slug || me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", updatedAt: Date.now() });
+      await this._cat(slug || me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", descontoMax: Math.min(100, Math.max(0, Number(aj.descontoMax) || 0)), updatedAt: Date.now() });
     },
     /* representante: um catálogo por fornecedor */
     async listFornecedores(hubSlug) {
