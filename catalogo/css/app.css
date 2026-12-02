@@ -911,3 +911,5 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 #rep-perks.swap-in li::before{animation:check-pop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:inherit}
 @keyframes check-pop{from{transform:scale(0)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.who-pill,.art-rep-bg,.art-orbs i{transition:none}.login-art h1.swap-in .ln,.login-art p.swap-in,#login-title.swap-in,#login-sub.swap-in,#signup-cta.swap-in,#rep-perks.swap-in li,#rep-perks.swap-in li::before,.login-art.swap-pulse,.login.is-rep .art-orbs i{animation:none}}
+
+.wrong-side-btn{display:flex;margin-top:10px;width:100%;justify-content:center}
