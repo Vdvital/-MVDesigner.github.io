@@ -25,7 +25,7 @@
     </div>
     <form id="login-form" novalidate>
       <h2 id="login-title">Entrar</h2>
-      <p id="login-sub">Importadoras, vendedores e representantes entram aqui.</p>
+      <p id="login-sub">Importadoras e a equipe de vendas delas entram aqui.</p>
       <ul class="rep-perks" id="rep-perks" hidden>
         <li><b>Cadastre quantos fornecedores quiser</b><span>cada um com o seu catálogo separado</span></li>
         <li><b>Produtos, preços e fotos de cada fornecedor</b><span>pelo Excel e pelo Google Drive</span></li>
@@ -37,7 +37,7 @@
       <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required data-toggle-pass></div>
       <button type="button" class="link-btn" id="forgot">Esqueci minha senha</button>
-      <button class="btn primary" style="width:100%;margin-top:6px" id="submit">Entrar</button>
+      <button class="btn primary" style="width:100%;margin-top:6px" id="submit">Entrar como importadora</button>
       <a class="signup-cta" id="signup-cta" href="cadastro.html"><span>Ainda não tem conta?</span><b>Assine o plano e crie seu catálogo →</b></a>
       <p class="hint" id="demo-hint" hidden>Modo de teste — administrador padrão: <code>admin@catalogo.com</code> / <code>admin123</code></p>
       <div class="trust" data-trust="login" role="list"></div>
@@ -59,11 +59,13 @@
     document.querySelectorAll("[data-for]").forEach((el) => { el.hidden = el.dataset.for !== who; });
     const rep = who === "rep";
     document.getElementById("login-title").textContent = rep ? "Área do representante" : "Entrar";
-    document.getElementById("login-sub").textContent = rep ? "Representa várias marcas? Organize um catálogo para cada fornecedor." : "Importadoras, vendedores e representantes entram aqui.";
+    document.getElementById("login-sub").textContent = rep ? "Representa várias marcas? Organize um catálogo para cada fornecedor." : "Importadoras e a equipe de vendas delas entram aqui.";
     document.getElementById("rep-perks").hidden = !rep;
     const cta = document.getElementById("signup-cta");
     cta.href = rep ? "cadastro.html?conta=representante" : "cadastro.html";
     cta.querySelector("b").textContent = rep ? "Crie sua conta de representante →" : "Assine o plano e crie seu catálogo →";
+    const sb = document.getElementById("submit"); if (sb && !sb.disabled) sb.textContent = rep ? "Entrar como representante" : "Entrar como importadora";
+    const m = document.getElementById("msg"); if (m && m.dataset.kind === "wrong-side") { m.hidden = true; m.dataset.kind = ""; }
     document.querySelector(".login").classList.toggle("is-rep", rep);
     // animação da troca: título do lado colorido entra linha por linha, o formulário e os benefícios surgem em sequência
     if (changed && !first) {
@@ -75,7 +77,8 @@
     if (location.hash !== (rep ? "#representantes" : "")) history.replaceState(null, "", rep ? "#representantes" : location.pathname + location.search);
   };
   document.querySelectorAll("[data-who]").forEach((b) => b.addEventListener("click", () => set(b.dataset.who)));
-  if (location.hash === "#representantes") set("rep");
+  window.setLoginSide = set;
+  set(location.hash === "#representantes" ? "rep" : "lojas");
 })();
 </script>
 <script>
@@ -135,6 +138,18 @@
     btn.disabled = true; btn.classList.add("loading"); btn.textContent = "Entrando…";
     try {
       const me = await DB.login(email, pass);
+      // login separado: representante entra só pela aba "Para representantes"; importadora (e a equipe dela) só pela aba "Importadora"
+      const ladoRep = document.querySelector(".login").classList.contains("is-rep");
+      const contaRep = me.conta === "representante";
+      if (ladoRep !== contaRep) {
+        await DB.logout();
+        const err = new Error(contaRep
+          ? "Esta é uma conta de representante. Entre pela aba \"Para representantes\"."
+          : me.role === "admin" ? "O administrador entra pela aba \"Importadora\"."
+          : "Esta conta não é de representante. Entre pela aba \"Importadora\".");
+        err.wrongSide = contaRep ? "rep" : "lojas";
+        throw err;
+      }
       const first = String(me.name || "").split(" ")[0];
       const sub = me.role === "admin" ? "Abrindo o painel de administração…"
         : DB.TEAM.includes(me.role) ? "Abrindo o catálogo com os preços…" : "Abrindo o seu painel…";
@@ -142,9 +157,19 @@
       await U.leaveTo(U.homeFor(me), { title: first ? `Bem-vindo, ${first}!` : "Bem-vindo!", sub, icon: "in", from: btn });
     } catch (err) {
       show(err.message);
+      btn.disabled = false; btn.classList.remove("loading");
+      btn.textContent = document.querySelector(".login").classList.contains("is-rep") ? "Entrar como representante" : "Entrar como importadora";
+      if (err.wrongSide) {
+        // atalho para a aba certa, mantendo o e-mail digitado
+        msg.dataset.kind = "wrong-side";
+        const go = document.createElement("button");
+        go.type = "button"; go.className = "btn sm wrong-side-btn";
+        go.textContent = err.wrongSide === "rep" ? "Ir para Para representantes →" : "Ir para Importadora →";
+        go.onclick = () => { window.setLoginSide(err.wrongSide); U.$("#password").focus(); };
+        msg.appendChild(go);
+      }
       const form = U.$("#login-form");
       form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
-      btn.disabled = false; btn.classList.remove("loading"); btn.textContent = "Entrar";
     }
   });
 })();
