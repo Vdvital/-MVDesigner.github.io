@@ -21,6 +21,7 @@
   /* ---------- quem está vendo: preços só para loja, vendedores e representantes ---------- */
   let viewer = null;
   try { viewer = await DB.current(); } catch { viewer = null; }
+  const viewerLabel = () => (viewer && viewer.conta === "representante" ? "Representante" : (viewer && DB.ROLE_LABEL[viewer.role]) || "");
   const isStaff = !!viewer && (viewer.role === "admin" || (viewer.slug === slug && ["user", ...DB.TEAM].includes(viewer.role)) || (viewer.role === "user" && cat.uid === viewer.uid));
   if (viewer) U.presence(viewer);
   // Modo apresentação: a equipe mostra os produtos ao cliente sem nenhum preço na tela
@@ -28,6 +29,8 @@
   const pageUrl = (extra) => `${location.origin}${location.pathname}?loja=${encodeURIComponent(slug)}${extra || ""}`;
   let prices = null;
   if (isStaff && !presentation) { try { prices = await DB.getPrices(slug); } catch { prices = null; } }
+  let descMax = 0;
+  if (prices) { try { const aj = await DB.getAjustes(slug); descMax = Math.min(100, Math.max(0, Number(aj && aj.descontoMax) || 0)); } catch { descMax = 0; } }
   const canSee = !!prices; // equipe logada (orçamento, preços completos)
   // a loja pode escolher mostrar os preços para todos os clientes (nunca no modo apresentação)
   const pubPrices = !canSee && !presentation && store.mostrarPrecos && store.precosPublicos ? store.precosPublicos : null;
@@ -38,7 +41,7 @@
   if (isStaff) {
     $("#staff-bar").hidden = false;
     if (!presentation && viewer.role !== "admin") U.showAviso($("#aviso-banner"), viewer);
-    $("#staff-who").textContent = `${DB.ROLE_LABEL[viewer.role] || ""}: ${viewer.name}`;
+    $("#staff-who").textContent = `${viewerLabel() || ""}: ${viewer.name}`;
     $("#staff-msg").textContent = presentation ? "Modo apresentação: é assim que o cliente vê (sem preços)."
       : !canSee ? "Não foi possível carregar os preços."
       : store.mostrarPrecos ? "Os preços estão visíveis para todos os clientes." : "Só você vê os preços. O link enviado ao cliente abre sem preços.";
@@ -391,7 +394,11 @@
     $("#cart-empty").hidden = codes.length > 0;
     $("#cart-form").hidden = !codes.length;
     $("#cart-total-row").hidden = !showPrices;
-    $("#cart-total").textContent = U.money(total) + (noPrice ? " +" : "");
+    const dPct = descPct(), dVal = total * dPct / 100;
+    $("#desc-box").hidden = !(canSee && descMax > 0);
+    $("#desc-line").hidden = !dPct;
+    if (dPct) $("#desc-line").innerHTML = `<span>Subtotal <s>${U.money(total)}</s></span><span>Desconto ${String(dPct).replace(".", ",")}%: <b>− ${U.money(dVal)}</b></span>`;
+    $("#cart-total").textContent = U.money(total - dVal) + (noPrice ? " +" : "");
     if (canSee) {
       // equipe: monta o orçamento com preços e escolhe o contato no WhatsApp
       $("#cart-send").disabled = false;
@@ -401,6 +408,24 @@
       $("#cart-send").textContent = !wa ? "Loja sem WhatsApp cadastrado" : pubPrices ? "Enviar pedido pelo WhatsApp" : "Consultar preço pelo WhatsApp";
     }
     paintMinimo(codes, total, noPrice);
+  }
+
+  /* ---------- desconto do representante (até o máximo do importador) ---------- */
+  function descPct() {
+    if (!canSee || !descMax) return 0;
+    const v = Number(String($("#c-desc").value).replace(",", "."));
+    return v > 0 ? Math.min(descMax, Math.round(v * 100) / 100) : 0;
+  }
+  if (canSee && descMax > 0) {
+    $("#desc-max").textContent = `até ${String(descMax).replace(".", ",")}%`;
+    $("#c-desc").max = String(descMax);
+    $("#c-desc").addEventListener("input", () => {
+      const v = Number(String($("#c-desc").value).replace(",", "."));
+      if (v > descMax) { $("#c-desc").value = String(descMax); U.toast(`O desconto máximo deste importador é ${String(descMax).replace(".", ",")}%.`, "err"); }
+      if (v < 0) $("#c-desc").value = "";
+      updateCart();
+    });
+    $$("#desc-quick [data-d]").forEach((b) => { if (Number(b.dataset.d) > descMax) b.hidden = true; b.addEventListener("click", () => { $("#c-desc").value = b.dataset.d === "max" ? String(descMax) : b.dataset.d; updateCart(); }); });
   }
 
   /* ---------- pedido mínimo ---------- */
@@ -554,13 +579,15 @@
     const obs = obsFull();
     return [
       `*Orçamento ${number} — ${store.name || "Catálogo"}*`, ...customerLines(cust), "",
-      ...rows, "", `*Total: ${U.money(total)}*`,
+      ...rows, "",
+      ...(descPct() ? [`Subtotal: ${U.money(total)}`, `Desconto (${String(descPct()).replace(".", ",")}%): − ${U.money(total * descPct() / 100)}`] : []),
+      `*Total: ${U.money(total - total * descPct() / 100)}*`,
       msgObs() || null,
-      "", `${DB.ROLE_LABEL[viewer.role] || ""}: ${viewer.name}`
+      "", `${viewerLabel() || ""}: ${viewer.name}`
     ].filter((l) => l !== null).join("\n").trim();
   }
   const quoteItems = () => Object.keys(cart).map((c) => ({ p: byCode.get(c), qty: cart[c], unit: unitPrice(byCode.get(c)) }));
-  const sellerInfo = () => ({ name: viewer.name, role: DB.ROLE_LABEL[viewer.role] || "Vendedor", whatsapp: myWa });
+  const sellerInfo = () => ({ name: viewer.name, role: viewerLabel() || "Vendedor", whatsapp: myWa });
 
   /** Guarda o orçamento e abre o WhatsApp do vendedor com a mensagem e o link do PDF. */
   async function sendQuote(cust, win) {
@@ -576,7 +603,7 @@
       const id = await DB.saveQuote({
         slug, ownerUid: cat.uid, sellerName: viewer.name, number, client: cust.name, clientDoc: cust.doc, clientPhone: cust.phone, obs: obsFull(), items,
         store: { name: store.name || "", whatsapp: store.whatsapp || "", instagram: store.instagram || "", accent: store.accent || "#ff6a36", logo: store.logo || "" },
-        seller: sellerInfo()
+        seller: sellerInfo(), ...(descPct() ? { desconto: descPct() } : {})
       });
       const link = new URL(`orcamento.html?id=${encodeURIComponent(id)}`, location.href).href;
       const msg = `${quoteSummary(cust, number)}\n\n📄 *PDF do orçamento:*\n${link}`;
@@ -594,7 +621,7 @@
   async function makePdf(cust, number) {
     try {
       const items = quoteItems();
-      const out = await Orcamento.build({ store, client: cust.name, clientDoc: cust.doc, clientPhone: cust.phone, obs: obsFull(), items, number, seller: sellerInfo() });
+      const out = await Orcamento.build({ store, client: cust.name, clientDoc: cust.doc, clientPhone: cust.phone, obs: obsFull(), items, number, seller: sellerInfo(), desconto: descPct() });
       if (pdf && pdf.url) URL.revokeObjectURL(pdf.url);
       const file = new File([out.blob], out.filename, { type: "application/pdf" });
       pdf = { file, url: URL.createObjectURL(out.blob), summary: quoteSummary(cust, number) };

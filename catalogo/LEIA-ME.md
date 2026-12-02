@@ -355,3 +355,24 @@ A página inicial tem duas abas: **Lojas** e **Para representantes**. A aba de r
 - A lista de lojas mostra a etiqueta "Representante" e o número de fornecedores.
 
 > Requer publicar o `firestore.rules` atualizado. Ele deixa o representante criar e apagar os catálogos dos seus fornecedores e aceita o campo `conta` no pedido.
+
+### Importadores, planilha de vários e desconto do representante
+
+**Cadastro do importador:** no painel do representante, **+ Novo importador** ou **Editar importador** abrem uma janela com:
+- nome do importador;
+- **logo**;
+- cor do catálogo;
+- **desconto máximo (%)** que o representante pode conceder.
+
+O desconto máximo fica nos ajustes privados (`catalogs/{slug}/private/ajustes.descontoMax`), então o cliente não vê. O WhatsApp do catálogo novo é o da vitrine do representante.
+
+**Planilha de vários importadores:** o botão **📥 Planilha de vários** aceita a mesma planilha de produtos com a coluna **Fornecedor** (ou "Importador").
+- O sistema agrupa os produtos por fornecedor.
+- Cria os importadores que ainda não existem e atualiza (ou substitui) os produtos dos que já existem.
+- Linhas sem fornecedor são ignoradas.
+- O botão **Modelo** baixa a planilha já com a coluna Fornecedor.
+
+**Desconto no orçamento:** quem vê os preços tem, no carrinho, o campo **Desconto para este cliente**, com atalhos 3%, 5%, 10% e Máx.
+- O desconto é limitado ao máximo do importador.
+- O carrinho mostra o subtotal, o desconto e o total.
+- O desconto vai na mensagem do WhatsApp, no PDF, na página do orçamento e no histórico. No orçamento, o campo salvo é `desconto`.

@@ -176,13 +176,18 @@
     y = doc.lastAutoTable.finalY + 6;
     if (y > H - 60) { doc.addPage(); y = 20; }
     const boxW = 78, bx = W - M - boxW;
-    doc.setFillColor(...mix(accent, 0.9)); doc.roundedRect(bx, y, boxW, 26, 2, 2, "F");
+    const dPct = !consulta && Number(o.desconto) > 0 ? Number(o.desconto) : 0, dVal = total * dPct / 100, extra = dPct ? 11 : 0;
+    doc.setFillColor(...mix(accent, 0.9)); doc.roundedRect(bx, y, boxW, 26 + extra, 2, 2, "F");
     doc.setTextColor(...muted); doc.setFont("helvetica", "normal"); doc.setFontSize(9);
     doc.text(`${o.items.length} ${o.items.length === 1 ? "produto" : "produtos"} · ${units} ${units === 1 ? "unidade" : "unidades"}`, bx + 5, y + 7);
+    if (dPct) {
+      doc.text("Subtotal", bx + 5, y + 13); doc.text(money(total), bx + boxW - 5, y + 13, { align: "right" });
+      doc.text(`Desconto (${String(dPct).replace(".", ",")}%)`, bx + 5, y + 18.5); doc.text(`- ${money(dVal)}`, bx + boxW - 5, y + 18.5, { align: "right" });
+    }
     doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
-    doc.text("TOTAL", bx + 5, y + 18);
+    doc.text("TOTAL", bx + 5, y + 18 + extra);
     doc.setFontSize(consulta ? 12 : 17); doc.setTextColor(...(isLight(accent) ? ink : accent));
-    doc.text(consulta ? "A consultar" : money(total), bx + boxW - 5, y + 19, { align: "right" });
+    doc.text(consulta ? "A consultar" : money(total - dVal), bx + boxW - 5, y + 19 + extra, { align: "right" });
 
     /* observações */
     let oy = y;
@@ -195,7 +200,7 @@
     }
     if (!consulta && o.items.some((it) => it.unit == null)) {
       doc.setTextColor(...muted); doc.setFontSize(8);
-      doc.text("Itens sem preço serão confirmados pelo vendedor.", M, y + 30);
+      doc.text("Itens sem preço serão confirmados pelo vendedor.", M, y + 30 + extra);
     }
 
     /* rodapé em todas as páginas */
