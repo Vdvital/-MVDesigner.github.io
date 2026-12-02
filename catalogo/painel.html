@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612021800">
+<link rel="stylesheet" href="css/app.css?v=202612031000">
 </head>
 <body>
 <header class="topbar">
@@ -72,7 +72,8 @@
     <button role="tab" data-tab="fotos" aria-selected="false">Fotos do Drive</button>
     <button role="tab" data-tab="equipe" aria-selected="false">Equipe <span class="count" id="tab-count-team"></span></button>
     <button role="tab" data-tab="procura" aria-selected="false">📈 Mais procurados</button>
-    <button role="tab" data-tab="orcamentos" aria-selected="false">Orçamentos <span class="count" id="tab-count-quotes"></span></button>
+    <button role="tab" data-tab="orcamentos" aria-selected="false">Pedidos <span class="count hot" id="tab-count-quotes"></span></button>
+    <button role="tab" data-tab="clientes" aria-selected="false">Clientes <span class="count" id="tab-count-cli"></span></button>
     <button role="tab" data-tab="compartilhar" aria-selected="false">Compartilhar</button>
   </nav>
 
@@ -311,20 +312,48 @@
 
   <div class="tab-panel" data-panel="orcamentos" hidden>
     <section class="card" aria-labelledby="qh-title">
-      <h2 id="qh-title">Histórico de orçamentos</h2>
-      <p class="sub">Orçamentos enviados pela loja, vendedores e representantes.</p>
-      <div class="qh-stats" id="qh-stats"></div>
+      <div class="min-head">
+        <div><h2 id="qh-title">Pedidos</h2><p class="sub">Todos os orçamentos e pedidos de clientes. Mude a situação de cada um para acompanhar as vendas.</p></div>
+      </div>
+      <div class="qh-stats four" id="qh-stats"></div>
+      <div class="st-chips" id="qh-status" role="radiogroup" aria-label="Filtrar por situação"></div>
       <div class="toolbar">
-        <input id="qh-search" type="search" placeholder="Buscar por cliente, CNPJ, vendedor ou número" aria-label="Buscar orçamento">
+        <input id="qh-search" type="search" placeholder="Buscar por cliente, CNPJ, vendedor ou número" aria-label="Buscar pedido">
         <select id="qh-seller" aria-label="Filtrar por vendedor"><option value="">Todos os vendedores</option></select>
+        <select id="qh-forn" aria-label="Filtrar por importador" hidden><option value="">Todos os importadores</option></select>
         <select id="qh-period" aria-label="Filtrar por período">
-          <option value="">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
+          <option value="">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Últimos 12 meses</option>
         </select>
       </div>
       <div class="table-wrap">
         <table class="qh-table">
-          <thead><tr><th>Nº / data</th><th>Cliente</th><th>Vendedor</th><th>Itens</th><th>Total</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <thead><tr><th>Nº / data</th><th>Cliente</th><th>Vendedor</th><th>Total</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
           <tbody id="qh-list"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" data-panel="clientes" hidden>
+    <section class="card" aria-labelledby="cl-title">
+      <div class="min-head">
+        <div><h2 id="cl-title">Clientes</h2><p class="sub">Montado sozinho a partir dos pedidos e orçamentos: quem comprou, quanto e quando. Chame de volta quem está parado.</p></div>
+        <button type="button" class="btn sm" id="cl-export">Exportar Excel</button>
+      </div>
+      <div class="qh-stats four" id="cl-stats"></div>
+      <div class="toolbar">
+        <input id="cl-search" type="search" placeholder="Buscar por nome, CNPJ ou telefone" aria-label="Buscar cliente">
+        <select id="cl-filter" aria-label="Filtrar clientes">
+          <option value="">Todos os clientes</option><option value="ativo">Ativos (comprou em 30 dias)</option><option value="esfriando">Esfriando (31 a 60 dias)</option><option value="parado">Parados (mais de 60 dias)</option><option value="nunca">Só orçaram, nunca compraram</option>
+        </select>
+        <select id="cl-sort" aria-label="Ordenar clientes">
+          <option value="recente">Mais recentes</option><option value="valor">Quem mais comprou</option><option value="pedidos">Mais pedidos</option><option value="parado">Há mais tempo sem comprar</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="qh-table cl-table">
+          <thead><tr><th>Cliente</th><th>Pedidos</th><th>Total comprado</th><th>Último pedido</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody id="cl-list"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -652,10 +681,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612021800"></script>
-<script src="js/db.js?v=202612021800"></script>
-<script src="js/common.js?v=202612021800"></script>
-<script src="js/pix.js?v=202612021800"></script>
-<script src="js/painel.js?v=202612021800"></script>
+<script src="config.js?v=202612031000"></script>
+<script src="js/db.js?v=202612031000"></script>
+<script src="js/common.js?v=202612031000"></script>
+<script src="js/pix.js?v=202612031000"></script>
+<script src="js/painel.js?v=202612031000"></script>
 </body>
 </html>

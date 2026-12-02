@@ -376,3 +376,41 @@ O desconto máximo fica nos ajustes privados (`catalogs/{slug}/private/ajustes.d
 - O desconto é limitado ao máximo do importador.
 - O carrinho mostra o subtotal, o desconto e o total.
 - O desconto vai na mensagem do WhatsApp, no PDF, na página do orçamento e no histórico. No orçamento, o campo salvo é `desconto`.
+
+## Pedidos e Clientes
+
+### Aba **Pedidos** (antiga "Orçamentos")
+A aba reúne os orçamentos da equipe e os pedidos que os clientes mandam pelo "Consultar preço".
+
+**Situação de cada pedido:**
+- Novo → Em negociação → Venda fechada → Em separação → Faturado → Entregue, ou Perdido/cancelado.
+- A situação muda direto na lista e fica salva com data e histórico (`status`, `statusAt`, `historico`).
+
+**Números do topo:** em aberto (com o valor em negociação), vendido, conversão e ticket médio, calculados com os filtros escolhidos.
+
+**Filtros:** situação (com contadores), busca, vendedor, importador (para o representante) e período.
+
+**Menu ⋯ de cada pedido:**
+- **Anotar** (`nota`);
+- **Repetir este pedido**;
+- **Histórico da situação**;
+- **Copiar link**.
+
+### Aba **Clientes**
+É montada sozinha a partir dos pedidos. O cliente é identificado pelo CNPJ ou CPF, ou pelo telefone.
+
+**Cada cliente mostra:**
+- quantidade de pedidos e de vendas;
+- total comprado e média;
+- data do último pedido;
+- situação: **Ativo** (até 30 dias), **Esfriando** (31 a 60), **Parado** (mais de 60) ou **Só orçou**.
+
+**Ações:**
+- **WhatsApp**, com uma mensagem pronta para chamar de volta quem está parado;
+- **Repetir último pedido**;
+- **Ver pedidos**;
+- **Exportar Excel**.
+
+**Repetir pedido:** o link `loja.html?loja=...&repetir=ID` carrega os produtos e os dados do cliente no carrinho. Produtos que saíram do catálogo são avisados.
+
+> Requer publicar o `firestore.rules` atualizado. Ele deixa o dono, quem criou e a equipe mudarem a situação e a anotação do pedido.
