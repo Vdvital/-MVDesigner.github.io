@@ -525,7 +525,17 @@
     renderOnboarding();
     $("#cats").innerHTML = [...new Set(products.map((p) => p.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join("");
   }
-  $("#p-search").addEventListener("input", renderProducts);
+  // espera a pessoa parar de digitar (antes refazia até 400 cards a cada letra)
+  let pSearchTimer;
+  $("#p-search").addEventListener("input", () => { clearTimeout(pSearchTimer); pSearchTimer = setTimeout(renderProducts, 180); });
+  // Grade ou Lista compacta (fica guardado neste navegador)
+  const setProdView = (v) => {
+    $("#products").classList.toggle("as-list", v === "list");
+    $$(".view-toggle [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+    try { localStorage.setItem("cat_prod_view", v); } catch { /* sem armazenamento */ }
+  };
+  $(".view-toggle").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setProdView(b.dataset.view); });
+  try { setProdView(localStorage.getItem("cat_prod_view") === "list" ? "list" : "grid"); } catch { setProdView("grid"); }
   $("#p-filter").addEventListener("change", renderProducts);
   renderProducts();
 

@@ -59,7 +59,7 @@ button,input{font:inherit;color:inherit}
 .item .open:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .item .add{margin:0 12px 12px;border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:9px;font-weight:800;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
 .item .add:hover,.item .add.added{background:var(--ink);color:#fff}
-.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001a}
+@media(hover:hover){.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001a}} /* no celular o card não fica "levantado" depois do toque */
 .item .ph{aspect-ratio:1;width:100%;object-fit:contain;background:#fff;border-radius:16px 16px 0 0;display:block}
 .item .no-img{aspect-ratio:1;width:100%;display:flex;align-items:center;justify-content:center;background:#efeeea;color:#aaa;font-weight:800;letter-spacing:1px;border-radius:16px 16px 0 0}
 .item .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
@@ -83,7 +83,7 @@ button,input{font:inherit;color:inherit}
 /* aba categorias */
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .cat-card{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;background:#efeeea;text-align:left;color:#fff;transition:transform .25s,box-shadow .25s}
-.cat-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001f}
+@media(hover:hover){.cat-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001f}}
 .cat-card .cat-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .cat-card .no-img.cat-img{display:flex;align-items:center;justify-content:center;color:#bbb;font-weight:800}
 .cat-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#000c)}
@@ -389,7 +389,7 @@ dialog::backdrop{background:#000a}
 .vt-head input[hidden]{display:none}
 .vt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .vt-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
-.vt-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0000001a}
+@media(hover:hover){.vt-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0000001a}}
 .vt-cover{position:relative;display:flex;align-items:flex-end;padding:14px;height:150px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#111)) center/cover;text-decoration:none}
 .vt-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#0006)}
 .vt-cover img,.vt-ini{position:relative;z-index:1;width:58px;height:58px;border-radius:14px;background:#fff;object-fit:contain;padding:6px;box-shadow:0 6px 18px #0003}
@@ -462,3 +462,16 @@ dialog::backdrop{background:#000a}
   #detail .d-gallery{padding-top:60px}
 }
 @keyframes sheet-up{from{transform:translateY(100%)}}
+
+/* ---------- acabamento ---------- */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* números com a mesma largura: preço e total não "dançam" quando mudam */
+.price,.badge,#count,.drawer-foot .total,.c-side,.min-box,.desc-line,.cb-text,.cb-icon b,.stepper span,.qty input,.boxprice{font-variant-numeric:tabular-nums}
+/* títulos quebram a linha de forma equilibrada; textos curtos evitam palavra sozinha na última linha */
+.hero h1,.content h2,.d-info h3,.drawer-head h3,.cat-info b,.vt-body h3,.state h1{text-wrap:balance}
+.item .name,.hero p,#d-desc,.hint,.cat-info small,.vt-body p{text-wrap:pretty}
+/* contorno neutro bem leve: foto de fundo branco não se mistura com o card branco */
+.item .ph,.d-main img,.d-thumbs img,.c-img{outline:1px solid #0000001a;outline-offset:-1px}
+/* toque: o botão "afunda" um pouco ao ser pressionado */
+.item .add,.btn-cart,.checkout-bar button,.more,.cart-btn{transition-property:background-color,color,transform;transition-duration:.15s;transition-timing-function:ease-out}
+.item .add:active,.btn-cart:active,.checkout-bar button:active,.more:active,.cart-btn:active{transform:scale(.97)}
