@@ -188,11 +188,24 @@
   }
   const refreshBuy = () => $$("[data-buy]").forEach((el) => { el.innerHTML = buyInner(el.dataset.buy); });
 
+  /* Selos PROMO e NOVO animam poucas vezes, só quando o produto aparece na tela
+     (antes pulsavam sem parar em todos os cards, pesando no celular). */
+  const seenIO = "IntersectionObserver" in window
+    ? new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("seen"); seenIO.unobserve(e.target); }
+    }), { threshold: 0.4 })
+    : null;
+  const fillCards = (root, list) => {
+    if (seenIO) root.querySelectorAll(".item").forEach((el) => seenIO.unobserve(el));
+    root.innerHTML = list.map(card).join("");
+    root.querySelectorAll(".item.is-promo, .item.is-new").forEach((el) => (seenIO ? seenIO.observe(el) : el.classList.add("seen")));
+  };
+
   /* ---------- promoções ---------- */
   const promos = products.filter(isPromo);
   const news = products.filter(isNew);
-  if (promos.length) { $("#promo-section").hidden = false; $("#promo-row").innerHTML = promos.map(card).join(""); }
-  if (news.length) { $("#new-section").hidden = false; $("#new-row").innerHTML = news.map(card).join(""); }
+  if (promos.length) { $("#promo-section").hidden = false; fillCards($("#promo-row"), promos); }
+  if (news.length) { $("#new-section").hidden = false; fillCards($("#new-row"), news); }
 
   /* ---------- categorias ---------- */
   const cats = [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -337,7 +350,7 @@
     const filtering = lo != null || hi != null || pf.promo || pf.news;
     $("#promo-section").hidden = !promos.length || !!activeCat || filtering || !!q;
     $("#new-section").hidden = !news.length || !!activeCat || filtering || !!q;
-    $("#grid").innerHTML = list.slice(0, shown).map(card).join("");
+    fillCards($("#grid"), list.slice(0, shown));
     $("#count").textContent = `${list.length} ${list.length === 1 ? "item" : "itens"}`;
     $("#empty").hidden = list.length > 0;
     $("#empty-clear").hidden = !(q || activeCat || pf.min != null || pf.max != null || pf.promo || pf.news);
@@ -359,7 +372,7 @@
     cart[code] = Math.min(9999, (cart[code] || 0) + qty);
     persist(); updateCart();
     if (!silent) U.toast(`${boxOf(code) ? boxesTxt(code, cart[code]) + " (" + cart[code] + " un)" : cart[code]} no carrinho · ${byCode.get(code)?.name || ""}`);
-    ["#cart-open", "#cart-float"].forEach((s) => { const el = $(s); el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
+    ["#cart-open", "#cb-badge"].forEach((s) => { const el = $(s); el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); });
   }
 
   function updateCart() {
@@ -370,7 +383,6 @@
     if ($("#pdf-ready")) $("#pdf-ready").hidden = true; // carrinho mudou: gerar de novo
     const count = codes.reduce((n, c) => n + cart[c], 0);
     $("#cart-count").textContent = count; $("#cart-count").hidden = !count;
-    $("#cart-float-count").textContent = count; $("#cart-float").hidden = !count;
     // barra fixa de finalizar pedido (celular)
     const items = codes.length;
     $("#checkout-bar").hidden = !items;
@@ -529,12 +541,29 @@
   const drawer = $("#cart");
   const openCart = () => { updateCart(); drawer.showModal(); };
   $("#cart-open").onclick = openCart;
-  $("#cart-float").onclick = openCart;
   $("#checkout-go").onclick = openCart;
   $("#cb-label").textContent = canSee ? "Montar orçamento" : "Finalizar pedido";
   // voltar ao topo em catálogos longos
   const toTop = $("#to-top");
   addEventListener("scroll", () => { toTop.hidden = scrollY < 1200; }, { passive: true });
+
+  /* Celular: a barra de busca/categorias some ao rolar para baixo (libera a tela
+     para os produtos) e volta assim que a pessoa rola um pouco para cima. */
+  const bar = $(".filters"), mobile = matchMedia("(max-width: 700px)"); // `hero` já foi declarado acima
+  let lastY = scrollY, holdUntil = 0;
+  const showBar = () => bar.classList.remove("hide");
+  bar.addEventListener("pointerdown", () => { holdUntil = Date.now() + 900; }); // tocar num filtro não esconde a barra
+  bar.addEventListener("focusin", showBar);
+  mobile.addEventListener?.("change", showBar);
+  addEventListener("scroll", () => {
+    const y = scrollY, dy = y - lastY;
+    if (Math.abs(dy) < 8) return;
+    lastY = y;
+    const typing = /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || "") && bar.contains(document.activeElement);
+    if (!mobile.matches || Date.now() < holdUntil || !panel.hidden || typing || bar.querySelector(":focus-visible")) return showBar();
+    const pastHero = y > hero.offsetTop + hero.offsetHeight + 120;
+    bar.classList.toggle("hide", dy > 0 && pastHero);
+  }, { passive: true });
   toTop.onclick = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   $("#cart-close").onclick = () => drawer.close();
   drawer.addEventListener("click", (e) => { if (e.target === drawer) drawer.close(); });

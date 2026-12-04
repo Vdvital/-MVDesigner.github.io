@@ -3,7 +3,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45}
 a{color:inherit}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* foco do teclado: tinta escura (contraste alto em qualquer cor de loja); branco sobre fundos escuros */
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hero:not(.no-cover) :focus-visible,.staff-bar :focus-visible{outline-color:#fff}
 [hidden]{display:none!important}
 
 .state{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted)}
@@ -24,7 +26,9 @@ button,input{font:inherit;color:inherit}
 .hero.no-cover .hero-links a{background:#0001;border-color:#0002}
 
 /* filtros */
-.filters{position:sticky;top:0;z-index:10;background:#f6f5f2ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.filters{position:sticky;top:0;z-index:10;background:#f6f5f2ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+/* celular: some ao rolar para baixo, volta ao rolar para cima (controlado em loja.js) */
+@media(max-width:700px){.filters.hide{transform:translateY(-100%)}}
 .filters-inner{max-width:1240px;margin:0 auto;padding:12px 24px 8px;display:flex;gap:12px;align-items:center}
 .filters #q{flex:1;max-width:420px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:10px 16px;min-width:0}
 .tabs{display:flex;background:#ebe9e4;border-radius:99px;padding:4px;gap:2px}
@@ -43,7 +47,7 @@ button,input{font:inherit;color:inherit}
 .content{max-width:1240px;margin:0 auto;padding:26px 24px 80px}
 .content h2{font-size:22px;letter-spacing:-.5px;margin:10px 0 16px;display:flex;align-items:center;gap:10px}
 .content h2 small{font-size:13px;color:var(--muted);font-weight:500}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--promo);animation:beat 1.6s ease-in-out infinite}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--promo);animation:beat 1.6s ease-in-out 4}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 .promo-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,240px);gap:16px;overflow-x:auto;padding:6px 4px 18px;margin:0 -4px 20px;scroll-snap-type:x mandatory}
@@ -52,7 +56,7 @@ button,input{font:inherit;color:inherit}
 /* produto */
 .item{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .item .open{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1;border-radius:16px 16px 0 0}
-.item .open:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.item .open:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .item .add{margin:0 12px 12px;border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:9px;font-weight:800;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
 .item .add:hover,.item .add.added{background:var(--ink);color:#fff}
 .item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001a}
@@ -67,13 +71,14 @@ button,input{font:inherit;color:inherit}
 .price .now.promo{color:var(--promo)}
 
 /* PROMOÇÃO — selo ao lado do produto pulsando levemente */
-.item.is-promo{border-color:#e8263a55;animation:glow 2.4s ease-in-out infinite}
-.promo-tag{position:absolute;top:12px;right:-8px;z-index:2;background:var(--promo);color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px;line-height:1;padding:8px 10px;border-radius:10px 10px 0 10px;box-shadow:0 6px 16px #e8263a55;transform-origin:right center;animation:pulse 1.6s ease-in-out infinite}
+.item.is-promo{border-color:#e8263a55}
+.promo-tag{position:absolute;top:12px;right:-8px;z-index:2;background:var(--promo);color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px;line-height:1;padding:8px 10px;border-radius:10px 10px 0 10px;box-shadow:0 6px 16px #e8263a55;transform-origin:right center}
+/* pulsa 3 vezes quando o card entra na tela (classe .seen vem do loja.js) e depois fica parado */
+.item.seen .promo-tag,#detail .promo-tag{animation:pulse 1.6s ease-in-out 3}
 .promo-tag::after{content:"";position:absolute;right:0;bottom:-8px;border-left:8px solid #9b1323;border-bottom:8px solid transparent}
 .promo-tag small{display:block;font-size:9px;font-weight:700;letter-spacing:1.4px;opacity:.9;margin-bottom:3px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes beat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
-@keyframes glow{0%,100%{box-shadow:0 0 0 0 #e8263a00}50%{box-shadow:0 0 0 4px #e8263a1f}}
 
 /* aba categorias */
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
@@ -88,8 +93,6 @@ button,input{font:inherit;color:inherit}
 .cat-info em{font-style:normal;color:#ffd0d5;font-weight:700}
 
 /* carrinho */
-.cart-float{position:fixed;right:18px;bottom:88px;width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px #0004;z-index:20;cursor:pointer}
-.cart-float .badge{position:absolute;top:-2px;right:-2px}
 dialog.drawer[open]{display:flex;flex-direction:column;position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:100%;width:min(440px,100%);border-radius:0;animation:slide .25s ease}
 @keyframes slide{from{transform:translateX(40px);opacity:.4}}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
@@ -261,12 +264,13 @@ dialog::backdrop{background:#000a}
 .box-input input{border-radius:0 10px 10px 0}
 /* selo NOVO e seção Novidades */
 .new-tag{position:absolute;top:12px;left:-8px;z-index:2;background:#111;color:#fff;font-weight:900;font-size:11px;letter-spacing:1.4px;padding:8px 10px;border-radius:10px 10px 10px 0;box-shadow:0 6px 16px #0003;overflow:hidden;animation:new-pop .5s cubic-bezier(.3,1.6,.5,1) both}
-.new-tag::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff55 50%,transparent 70%);transform:translateX(-120%);animation:shine 2.8s ease-in-out 1s infinite}
+.new-tag::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff55 50%,transparent 70%);transform:translateX(-120%)}
+.item.seen .new-tag::before,#detail .new-tag::before{animation:shine 2.8s ease-in-out .6s 2}
 .new-tag::after{content:"";position:absolute;left:0;bottom:-8px;border-right:8px solid #000;border-bottom:8px solid transparent}
 .item.is-new{border-color:#1112}
 @keyframes new-pop{from{transform:scale(.6);opacity:0}}
 @keyframes shine{0%{transform:translateX(-120%)}40%,100%{transform:translateX(120%)}}
-.spark{display:inline-block;animation:beat 1.8s ease-in-out infinite}
+.spark{display:inline-block;animation:beat 1.8s ease-in-out 4}
 @media(max-width:700px){.new-tag{font-size:10px;padding:7px 8px;left:-6px}}
 /* dados do cliente no pedido */
 .client-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:4px 0 2px;background:#fff;display:flex;flex-direction:column;gap:4px}
@@ -297,9 +301,9 @@ dialog::backdrop{background:#000a}
   .cb-text small{font-size:12px;opacity:.75}
   .cb-text b{font-size:16px}
   .cb-arrow{font-size:20px;font-weight:800}
-  body.has-checkout .cart-float{display:none}
+  /* no máximo 2 botões flutuando: barra de pedido + WhatsApp (o "voltar ao topo" sai) */
   body.has-checkout .wa-float{bottom:92px}
-  body.has-checkout .to-top{bottom:92px}
+  body.has-checkout .to-top{display:none}
   body.has-checkout .foot{padding-bottom:150px}
 }
 @keyframes bar-up{from{transform:translateY(100%)}}
@@ -371,7 +375,7 @@ dialog::backdrop{background:#000a}
 .receb-opts b{display:block;font-size:13.5px}
 .receb-opts small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .receb-opts input:checked+span{border-color:var(--ink);background:#f6f5f2;box-shadow:inset 0 0 0 1px var(--ink)}
-.receb-opts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.receb-opts input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
 .receb-info{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .staff-actions #staff-wa{background:#25d366;border-color:#25d366;color:#08311a}
 
@@ -415,3 +419,6 @@ dialog::backdrop{background:#000a}
 .desc-quick button[hidden]{display:none}
 .desc-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);margin-bottom:2px}
 .desc-line b{color:#1f9d55}
+
+/* celular/tablet: campos com 16px para o iPhone não dar zoom ao tocar neles */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}

@@ -378,6 +378,7 @@
   function loadScript(src) {
     return new Promise((ok, fail) => {
       const s = document.createElement("script");
+      s.async = false; // baixa em paralelo, mas executa na ordem em que foi inserido
       s.src = src; s.onload = ok; s.onerror = () => fail(new Error("Não foi possível carregar " + src));
       document.head.appendChild(s);
     });
@@ -392,9 +393,8 @@
   const Firebase = {
     async init() {
       const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
-      await loadScript(base + "firebase-app-compat.js");
-      await loadScript(base + "firebase-auth-compat.js");
-      await loadScript(base + "firebase-firestore-compat.js");
+      // as três partes baixam ao mesmo tempo (antes era uma depois da outra)
+      await Promise.all(["app", "auth", "firestore"].map((n) => loadScript(`${base}firebase-${n}-compat.js`)));
       this.app = firebase.initializeApp(CFG.firebase);
       this.auth = firebase.auth();
       this.auth.languageCode = "pt"; // e-mails do Firebase (ex.: redefinir senha) em português

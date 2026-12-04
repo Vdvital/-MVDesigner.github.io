@@ -925,3 +925,6 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 .ri-list small.novo{color:var(--ok)}
 .rep-empty-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #rep-edit[hidden]{display:none}
+
+/* celular/tablet: campos com 16px para o iPhone não dar zoom ao tocar neles */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
