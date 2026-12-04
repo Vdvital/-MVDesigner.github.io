@@ -475,3 +475,24 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 /* toque: o botão "afunda" um pouco ao ser pressionado */
 .item .add,.btn-cart,.checkout-bar button,.more,.cart-btn{transition-property:background-color,color,transform;transition-duration:.15s;transition-timing-function:ease-out}
 .item .add:active,.btn-cart:active,.checkout-bar button:active,.more:active,.cart-btn:active{transform:scale(.97)}
+
+/* ---------- alvos de toque: no celular/tablet, pelo menos 40–44px ---------- */
+@media(pointer:coarse){
+  .qty.sm button{width:40px;height:40px}
+  .stepper button{width:44px;height:42px}
+  .item .add{min-height:42px}
+  .staff-actions a,.staff-actions button{min-height:40px;display:inline-flex;align-items:center;padding:6px 12px}
+  .desc-quick button{min-height:40px;padding:6px 12px}
+  .link{min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
+  .chips button,.pp-ranges button,.sellers button,.filter-btn,.tabs button{min-height:40px}
+  .close{width:44px;height:44px}
+}
+
+/* ---------- avisos (toast): quebram a linha em vez de sair da tela ---------- */
+#toasts{width:max-content;max-width:calc(100vw - 32px)}
+.toast{white-space:normal;text-align:center;text-wrap:pretty;border-radius:16px}
+@media(max-width:700px){body.has-checkout #toasts{bottom:96px}} /* acima da barra de pedido */
+
+/* ---------- altura real da tela no celular ---------- */
+.state,.skel{min-height:100dvh}
+dialog{max-height:calc(100dvh - 24px)}

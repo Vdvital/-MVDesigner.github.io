@@ -120,6 +120,8 @@
   /* ---------- capa ---------- */
   const hero = $("#hero");
   if (store.cover) hero.style.backgroundImage = `url("${store.cover}")`; else hero.classList.add("no-cover");
+  // barra do navegador no celular com a cor do topo da página (capa escura ou cor da loja)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", store.cover ? "#151515" : getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ffffff");
   $("#store-name").textContent = store.name || "Catálogo";
   $("#foot-name").textContent = store.name || "";
   $("#store-about").textContent = store.about || "";
@@ -183,7 +185,7 @@
   function buyInner(code) {
     const n = cart && cart[code];
     return n
-      ? `<div class="stepper" role="group" aria-label="Quantidade no carrinho"><button type="button" data-dec="${esc(code)}" aria-label="${boxOf(code) ? "Tirar uma caixa" : "Tirar um"}">−</button><span aria-live="polite">${boxOf(code) ? `<b>${boxesTxt(code, n)}</b> · ${n} un` : `<b>${n} cx</b> no carrinho`}</span><button type="button" data-inc="${esc(code)}" aria-label="${boxOf(code) ? "Colocar mais uma caixa" : "Colocar mais um"}">+</button></div>`
+      ? `<div class="stepper" role="group" aria-label="Quantidade no carrinho"><button type="button" data-dec="${esc(code)}" aria-label="${boxOf(code) ? "Tirar uma caixa" : "Tirar um"}">−</button><span>${boxOf(code) ? `<b>${boxesTxt(code, n)}</b> · ${n} un` : `<b>${n} cx</b> no carrinho`}</span><button type="button" data-inc="${esc(code)}" aria-label="${boxOf(code) ? "Colocar mais uma caixa" : "Colocar mais um"}">+</button></div>`
       : `<button class="add" data-add="${esc(code)}">${boxOf(code) ? `+ Adicionar caixa` : "+ Adicionar"}</button>`;
   }
   const refreshBuy = () => $$("[data-buy]").forEach((el) => { el.innerHTML = buyInner(el.dataset.buy); });
@@ -797,20 +799,34 @@
   /* ---------- detalhe ---------- */
   const dlg = $("#detail");
   let current = null;
+  /* Um único aviso para leitor de tela quando o carrinho muda pelos botões dos cards
+     (antes cada card tinha o seu próprio aviso falado). */
+  const cartLive = $("#cart-live");
+  const announce = (code) => {
+    const n = cart[code] || 0, name = byCode.get(code)?.name || `Cód. ${code}`;
+    cartLive.textContent = "";
+    setTimeout(() => { cartLive.textContent = n ? `${name}: ${boxOf(code) ? `${boxesTxt(code, n)}, ${n} unidades` : n} no carrinho.` : `${name} saiu do carrinho.`; }, 50);
+  };
+  /** O botão clicado é redesenhado; devolve o foco ao controle equivalente do mesmo card. */
+  const refocus = (card, code) => {
+    if (!card || !card.isConnected) return;
+    const el = card.querySelector(`[data-inc="${CSS.escape(code)}"]`) || card.querySelector(`[data-add="${CSS.escape(code)}"]`);
+    el?.focus({ preventScroll: true });
+  };
   document.addEventListener("click", (e) => {
-    const add = e.target.closest("[data-add]");
-    if (add) return addToCart(add.dataset.add, stepOf(add.dataset.add), true);
-    const inc = e.target.closest("[data-inc]");
-    if (inc) return addToCart(inc.dataset.inc, stepOf(inc.dataset.inc), true);
-    const dec = e.target.closest("[data-dec]");
-    if (dec) {
-      const c = dec.dataset.dec;
-      const st = stepOf(c);
-      if (cart[c] > st) cart[c] -= st; else cart = Object.fromEntries(Object.entries(cart).filter(([k]) => k !== c));
-      persist(); updateCart(); return;
+    const btn = e.target.closest("[data-add], [data-inc], [data-dec]");
+    if (!btn) { const b = e.target.closest(".open[data-code]"); if (b) open(byCode.get(b.dataset.code)); return; }
+    const card = btn.closest("[data-buy]");
+    const code = btn.dataset.add || btn.dataset.inc || btn.dataset.dec;
+    if (btn.dataset.dec) {
+      const st = stepOf(code);
+      if (cart[code] > st) cart[code] -= st; else cart = Object.fromEntries(Object.entries(cart).filter(([k]) => k !== code));
+      persist(); updateCart();
+    } else {
+      addToCart(code, stepOf(code), true);
     }
-    const b = e.target.closest(".open[data-code]");
-    if (b) open(byCode.get(b.dataset.code));
+    announce(code);
+    refocus(card, code);
   });
   function open(p) {
     if (!p) return;

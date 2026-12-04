@@ -6,7 +6,7 @@
 <title>Catálogo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
 <link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="stylesheet" href="css/loja.css?v=202612040100">
+<link rel="stylesheet" href="css/loja.css?v=202612040300">
 </head>
 <body>
 <!-- prévia da página enquanto o catálogo carrega (some quando os produtos chegam) -->
@@ -24,6 +24,7 @@
 </div>
 
 <div id="app" hidden>
+  <div id="cart-live" class="sr-only" aria-live="polite"></div>
   <div class="aviso-banner" id="aviso-banner" hidden></div>
   <div class="staff-bar" id="staff-bar" hidden>
     <span><b id="staff-who"></b> · <span id="staff-msg"></span></span>
@@ -193,10 +194,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612040100"></script>
-<script src="js/db.js?v=202612040100"></script>
-<script src="js/common.js?v=202612040100"></script>
-<script src="js/orcamento.js?v=202612040100"></script>
-<script src="js/loja.js?v=202612040100"></script>
+<script src="config.js?v=202612040300"></script>
+<script src="js/db.js?v=202612040300"></script>
+<script src="js/common.js?v=202612040300"></script>
+<script src="js/orcamento.js?v=202612040300"></script>
+<script src="js/loja.js?v=202612040300"></script>
 </body>
 </html>

@@ -207,10 +207,22 @@
   $("#share-wa").addEventListener("click", () => markShared());
 
   /* ---------- abas ---------- */
+  /** Celular: espelha as abas visíveis num seletor (com as contagens, ex.: "Produtos (130)"). */
+  function fillTabSelect() {
+    const sel = $("#tab-select"); if (!sel) return;
+    const nav = $(".tabs-nav");
+    sel.parentElement.hidden = nav.hidden || nav.style.display === "none";
+    sel.innerHTML = $$(".tabs-nav [data-tab]").filter((b) => !b.hidden && b.style.display !== "none").map((b) => {
+      const name = [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+      const n = b.querySelector(".count")?.textContent;
+      return `<option value="${b.dataset.tab}"${b.getAttribute("aria-selected") === "true" ? " selected" : ""}>${esc(name)}${n ? ` (${esc(n)})` : ""}</option>`;
+    }).join("");
+  }
   const TABS = ["produtos", "loja", "fotos", "equipe", "procura", "orcamentos", "compartilhar"];
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "produtos";
     $$(".tabs-nav [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    fillTabSelect();
     $$(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
     if (name === "orcamentos") loadQuotes();
@@ -219,6 +231,8 @@
   }
   $(".tabs-nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
   window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+  $("#tab-select").addEventListener("change", (e) => showTab(e.target.value));
+  $("#tab-select").addEventListener("focus", fillTabSelect); // atualiza as contagens antes de abrir
   showTab(location.hash.slice(1));
 
   /* ---------- primeiros passos ---------- */
@@ -246,7 +260,7 @@
       <span class="ck" aria-hidden="true">${s.done ? "✓" : i + 1}</span><span><b>${s.t}</b><small>${s.d}</small></span>
       <span class="sr-only">${s.done ? "(concluído)" : "(pendente)"}</span></button></li>`).join("");
   }
-  $("#ob-list").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { showTab(b.dataset.tab, true); $(".tabs-nav").scrollIntoView({ behavior: "smooth" }); } });
+  $("#ob-list").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { showTab(b.dataset.tab, true); ($(".tabs-nav").offsetParent ? $(".tabs-nav") : $(".tab-select")).scrollIntoView({ behavior: "smooth" }); } });
   $("#ob-hide").onclick = () => { obSet("hidden", true); renderOnboarding(); };
 
   /* ---------- acesso ---------- */
@@ -508,7 +522,7 @@
     const empty = !products.length
       ? `<div class="empty-state"><h3>Seu catálogo ainda está vazio</h3>
           <p>Comece pela planilha: baixe o modelo, preencha no Excel e importe aqui.</p>
-          <div class="actions"><button class="btn" data-empty="model">1. Baixar modelo</button><label class="btn primary" for="xls-file" style="margin:0;color:#111">2. Importar planilha</label></div></div>`
+          <div class="actions"><button class="btn" data-empty="model">1. Baixar modelo</button><label class="btn primary" for="xls-file" tabindex="0" role="button" style="margin:0;color:#111">2. Importar planilha</label></div></div>`
       : `<div class="empty-state"><h3>Nenhum produto encontrado</h3><p>Tente outro código ou nome.</p>
           <div class="actions"><button class="btn" data-empty="clear">Limpar busca</button></div></div>`;
     $("#products").innerHTML = list.length ? list.slice(0, 400).map(({ p, i }) => {

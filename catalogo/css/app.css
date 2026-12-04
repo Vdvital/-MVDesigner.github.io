@@ -964,3 +964,19 @@ h1,h2,h3{text-wrap:balance}
   .as-list .p-mini .info{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
   .as-list .p-mini .info>span:last-child{text-align:left;font-size:12.5px}
 }
+
+/* ---------- celular: abas do painel viram um seletor ---------- */
+.tab-select{display:none}
+@media(max-width:760px){
+  .tabs-nav{display:none}
+  .tab-select{display:block;position:sticky;top:57px;z-index:15;background:var(--bg);margin:0 -16px 18px;padding:8px 16px 10px;border-bottom:1px solid var(--line)}
+  .tab-select select{min-height:44px;font-weight:700}
+}
+
+/* ---------- altura real da tela no celular (sem cortar atrás da barra do navegador) ---------- */
+.login{min-height:100dvh}
+.dlg-pix{max-height:calc(100dvh - 24px)}
+dialog.dlg-new{max-height:calc(100dvh - 32px)}
+dialog.dlg-rv{height:calc(100dvh - 24px)}
+@media(max-width:860px){dialog.dlg-rv{height:100dvh}}
+@media(max-width:760px){.toolbar #p-search{flex:1 0 100%}} /* busca de produtos com a largura toda no celular */

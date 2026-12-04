@@ -6,7 +6,7 @@
 <title>Meu catálogo | Catálogo Online</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
 <link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=202612040100">
+<link rel="stylesheet" href="css/app.css?v=202612040300">
 </head>
 <body>
 <header class="topbar">
@@ -77,6 +77,8 @@
     <button role="tab" data-tab="orcamentos" aria-selected="false">Orçamentos <span class="count" id="tab-count-quotes"></span></button>
     <button role="tab" data-tab="compartilhar" aria-selected="false">Compartilhar</button>
   </nav>
+  <!-- celular: as abas viram um seletor, com todas as seções à vista -->
+  <div class="tab-select"><label for="tab-select" class="sr-only">Seção do painel</label><select id="tab-select"></select></div>
 
   <div class="tab-panel" data-panel="produtos">
     <!-- PRODUTOS -->
@@ -658,10 +660,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612040100"></script>
-<script src="js/db.js?v=202612040100"></script>
-<script src="js/common.js?v=202612040100"></script>
-<script src="js/pix.js?v=202612040100"></script>
-<script src="js/painel.js?v=202612040100"></script>
+<script src="config.js?v=202612040300"></script>
+<script src="js/db.js?v=202612040300"></script>
+<script src="js/common.js?v=202612040300"></script>
+<script src="js/pix.js?v=202612040300"></script>
+<script src="js/painel.js?v=202612040300"></script>
 </body>
 </html>
