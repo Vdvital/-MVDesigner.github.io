@@ -5,10 +5,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
 <title>Catálogo</title>
 <link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="stylesheet" href="css/loja.css?v=202612032100">
+<link rel="stylesheet" href="css/loja.css?v=202612032300">
 </head>
 <body>
-<div id="loading" class="state"><div class="spinner" aria-hidden="true"></div><p>Carregando catálogo…</p></div>
+<!-- prévia da página enquanto o catálogo carrega (some quando os produtos chegam) -->
+<div id="loading" class="skel" role="status"><span class="sr-only">Carregando catálogo…</span>
+  <div class="sk-hero" aria-hidden="true"><div class="hero-inner"><i class="sk sk-title"></i><i class="sk sk-line"></i><span class="sk-pills"><i class="sk sk-pill"></i><i class="sk sk-pill"></i></span></div></div>
+  <div class="sk-bar" aria-hidden="true"><div class="filters-inner"><i class="sk sk-tabs"></i><i class="sk sk-search"></i><i class="sk sk-cart"></i></div><div class="sk-chips"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>
+  <div class="content" aria-hidden="true"><i class="sk sk-h2"></i><div class="grid">
+    <div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div>
+  </div></div>
+</div>
 
 <div id="unavailable" class="state" hidden>
   <h1>Catálogo indisponível</h1>
@@ -185,10 +192,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612032100"></script>
-<script src="js/db.js?v=202612032100"></script>
-<script src="js/common.js?v=202612032100"></script>
-<script src="js/orcamento.js?v=202612032100"></script>
-<script src="js/loja.js?v=202612032100"></script>
+<script src="config.js?v=202612032300"></script>
+<script src="js/db.js?v=202612032300"></script>
+<script src="js/common.js?v=202612032300"></script>
+<script src="js/orcamento.js?v=202612032300"></script>
+<script src="js/loja.js?v=202612032300"></script>
 </body>
 </html>

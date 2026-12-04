@@ -422,3 +422,43 @@ dialog::backdrop{background:#000a}
 
 /* celular/tablet: campos com 16px para o iPhone não dar zoom ao tocar neles */
 @media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+
+/* ---------- prévia enquanto o catálogo carrega ---------- */
+.skel{min-height:100vh}
+.sk{display:block;border-radius:10px;background:linear-gradient(90deg,#ebe9e4 30%,#f5f4f0 50%,#ebe9e4 70%) 0 0/300% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+.sk-hero{min-height:300px;display:flex;align-items:flex-end;background:#e2dfd8}
+.sk-hero .sk{background-image:linear-gradient(90deg,#d6d3cb 30%,#e6e3dc 50%,#d6d3cb 70%)}
+.sk-title{width:min(55%,420px);height:52px;border-radius:12px}
+.sk-line{width:min(70%,460px);height:14px;margin-top:16px}
+.sk-pills{display:flex;gap:10px;margin-top:18px}
+.sk-pill{width:110px;height:36px;border-radius:99px}
+.sk-bar{border-bottom:1px solid var(--line)}
+.sk-tabs{width:190px;height:40px;border-radius:99px}
+.sk-search{flex:1;max-width:420px;height:42px;border-radius:99px}
+.sk-cart{width:120px;height:42px;border-radius:99px;margin-left:auto}
+.sk-chips{max-width:1240px;margin:0 auto;padding:0 24px 10px;display:flex;gap:8px;overflow:hidden}
+.sk-chips .sk{flex:0 0 90px;height:34px;border-radius:99px}
+.sk-h2{width:160px;height:24px;margin:10px 0 16px}
+.sk-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
+.sk-img{aspect-ratio:1;border-radius:0}
+.sk-t1{height:12px;width:40%;margin:6px 14px 0}
+.sk-t2{height:16px;width:80%;margin:0 14px}
+.sk-btn{height:36px;margin:6px 12px 0}
+@media(max-width:700px){
+  .sk-hero{min-height:190px}
+  .sk-title{height:34px}
+  .sk-search{order:3;flex:1 0 100%;max-width:none}
+  .sk-cart{width:44px}
+  .sk-chips{padding:0 16px 8px}
+}
+
+/* ---------- ficha do produto no celular: sobe de baixo, fecha ao arrastar ---------- */
+@media(max-width:700px){
+  #detail[open]{display:block;width:100%;max-width:100%;margin:auto 0 0;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);animation:sheet-up .3s cubic-bezier(.2,.8,.2,1)}
+  #detail::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:9px;background:#0003;z-index:3}
+  /* o X acompanha a rolagem: fica sempre à mão */
+  #detail .close{position:sticky;top:10px;right:auto;display:flex;align-items:center;justify-content:center;margin:12px 12px -52px auto;background:#fffffff2;box-shadow:0 2px 10px #0002;z-index:4}
+  #detail .d-gallery{padding-top:60px}
+}
+@keyframes sheet-up{from{transform:translateY(100%)}}

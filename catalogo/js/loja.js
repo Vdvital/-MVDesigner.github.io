@@ -195,10 +195,22 @@
       if (e.isIntersecting) { e.target.classList.add("seen"); seenIO.unobserve(e.target); }
     }), { threshold: 0.4 })
     : null;
+  const watchCards = (els) => els.forEach((el) => {
+    if (el.matches(".item.is-promo, .item.is-new")) seenIO ? seenIO.observe(el) : el.classList.add("seen");
+  });
   const fillCards = (root, list) => {
     if (seenIO) root.querySelectorAll(".item").forEach((el) => seenIO.unobserve(el));
     root.innerHTML = list.map(card).join("");
-    root.querySelectorAll(".item.is-promo, .item.is-new").forEach((el) => (seenIO ? seenIO.observe(el) : el.classList.add("seen")));
+    watchCards([...root.children]);
+  };
+  /** Acrescenta cards no fim, sem redesenhar os que já estão na tela (as fotos não piscam). Devolve os novos. */
+  const appendCards = (root, list) => {
+    const t = document.createElement("template");
+    t.innerHTML = list.map(card).join("");
+    const added = [...t.content.children];
+    root.append(t.content);
+    watchCards(added);
+    return added;
   };
 
   /* ---------- promoções ---------- */
@@ -350,13 +362,33 @@
     const filtering = lo != null || hi != null || pf.promo || pf.news;
     $("#promo-section").hidden = !promos.length || !!activeCat || filtering || !!q;
     $("#new-section").hidden = !news.length || !!activeCat || filtering || !!q;
+    lastList = list;
     fillCards($("#grid"), list.slice(0, shown));
     $("#count").textContent = `${list.length} ${list.length === 1 ? "item" : "itens"}`;
     $("#empty").hidden = list.length > 0;
     $("#empty-clear").hidden = !(q || activeCat || pf.min != null || pf.max != null || pf.promo || pf.news);
     $("#more").hidden = list.length <= shown;
   }
-  $("#more").onclick = () => { shown += PAGE; render(); };
+  /* "Ver mais": acrescenta a próxima página sem redesenhar a grade inteira */
+  let lastList = [];
+  function loadMore() {
+    const from = shown;
+    shown += PAGE;
+    const added = appendCards($("#grid"), lastList.slice(from, shown));
+    $("#more").hidden = lastList.length <= shown;
+    return added;
+  }
+  $("#more").onclick = () => {
+    const added = loadMore();
+    added[0]?.querySelector(".open")?.focus(); // teclado/leitor de tela: segue para o primeiro produto novo
+  };
+  // carrega sozinho quando a pessoa chega perto do fim da lista (o botão continua lá como reserva)
+  if ("IntersectionObserver" in window) {
+    const nearEnd = () => { const m = $("#more"); return !m.hidden && m.getBoundingClientRect().top < innerHeight + 600; };
+    // tela alta: enquanto o fim continuar à vista, carrega mais (o observador só avisa quando algo muda)
+    const fill = () => { if (nearEnd()) { loadMore(); requestAnimationFrame(fill); } };
+    new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) fill(); }, { rootMargin: "0px 0px 600px 0px" }).observe($("#more"));
+  }
   $("#empty-clear").onclick = () => { $("#q").value = ""; $("#pp-clear").click(); setCategory(""); };
   render();
 
@@ -808,6 +840,7 @@
     waBtn.hidden = !wa;
     if (wa) waBtn.href = waLink(`Olá! Tenho uma dúvida sobre o produto:\nCód. ${p.code} — ${p.name || ""}\n${location.href.split("#")[0]}`);
     dlg.showModal();
+    dlg.scrollTop = 0;
   }
   $$(".d-buy [data-q]").forEach((b) => b.onclick = () => {
     const i = $("#d-qty"); i.value = Math.max(1, (Number(i.value) || 1) + Number(b.dataset.q));
@@ -816,10 +849,47 @@
     if (!current) return;
     const n = Math.max(1, Math.floor(Number($("#d-qty").value) || 1));
     addToCart(String(current.code), n * stepOf(current.code)); // em caixas quando o produto tem CX
-    dlg.close();
+    closeDetail();
   };
-  $("#d-close").onclick = () => dlg.close();
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  /* Celular: a ficha é uma folha que sobe de baixo; desce ao fechar e fecha ao ser arrastada para baixo. */
+  const sheetMq = matchMedia("(max-width: 700px)");
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function closeDetail() {
+    if (!dlg.open) return;
+    if (!sheetMq.matches || calm()) return dlg.close();
+    dlg.style.transition = "transform .2s ease-in";
+    dlg.style.transform = "translateY(100%)";
+    setTimeout(() => dlg.close(), 200);
+  }
+  dlg.addEventListener("close", () => { dlg.style.transition = ""; dlg.style.transform = ""; });
+  $("#d-close").onclick = closeDetail;
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeDetail(); });
+
+  let dragY0 = null, dragDy = 0, dragT0 = 0;
+  dlg.addEventListener("touchstart", (e) => {
+    // só arrasta com a ficha no topo; fotos, campos e botões de quantidade continuam normais
+    if (!sheetMq.matches || dlg.scrollTop > 0 || e.touches.length > 1 || e.target.closest(".d-thumbs, input, textarea, .qty")) { dragY0 = null; return; }
+    dragY0 = e.touches[0].clientY; dragDy = 0; dragT0 = Date.now();
+  }, { passive: true });
+  dlg.addEventListener("touchmove", (e) => {
+    if (dragY0 == null) return;
+    dragDy = e.touches[0].clientY - dragY0;
+    if (dragDy <= 0) { dlg.style.transform = ""; dragY0 = null; return; } // subindo: rola o conteúdo normalmente
+    e.preventDefault();
+    dlg.style.transition = "none";
+    dlg.style.transform = `translateY(${dragDy}px)`;
+  }, { passive: false });
+  const dragEnd = () => {
+    if (dragY0 == null) return;
+    dragY0 = null;
+    const flick = dragDy > 60 && Date.now() - dragT0 < 250;
+    if (dragDy > 120 || flick) return closeDetail();
+    dlg.style.transition = "transform .2s ease-out";
+    dlg.style.transform = "";
+  };
+  dlg.addEventListener("touchend", dragEnd);
+  dlg.addEventListener("touchcancel", dragEnd);
 
   $("#loading").hidden = true; $("#app").hidden = false;
 })();
