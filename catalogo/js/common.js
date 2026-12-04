@@ -721,5 +721,23 @@
   };
   U.trustBadges();
 
+  /* Botões de "enviar arquivo" feitos com <label for="..."> (o campo de arquivo fica escondido):
+     recebem foco pelo Tab e abrem com Enter ou espaço, como um botão de verdade. */
+  const pickLabel = (el) => {
+    const l = el && el.closest && el.closest("label[for]");
+    const input = l && document.getElementById(l.htmlFor);
+    return input && input.type === "file" ? { l, input } : null;
+  };
+  U.$$("label[for]").forEach((l) => {
+    if (!pickLabel(l) || l.hasAttribute("tabindex")) return;
+    l.tabIndex = 0; l.setAttribute("role", "button");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const p = pickLabel(e.target);
+    if (!p || e.target !== p.l) return;
+    e.preventDefault(); p.input.click();
+  });
+
   window.U = U;
 })();

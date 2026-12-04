@@ -4,7 +4,9 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Meu catálogo | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612031000">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
+<link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="stylesheet" href="css/app.css?v=202612041200">
 </head>
 <body>
 <header class="topbar">
@@ -76,6 +78,8 @@
     <button role="tab" data-tab="clientes" aria-selected="false">Clientes <span class="count" id="tab-count-cli"></span></button>
     <button role="tab" data-tab="compartilhar" aria-selected="false">Compartilhar</button>
   </nav>
+  <!-- celular: as abas viram um seletor, com todas as seções à vista -->
+  <div class="tab-select"><label for="tab-select" class="sr-only">Seção do painel</label><select id="tab-select"></select></div>
 
   <div class="tab-panel" data-panel="produtos">
     <!-- PRODUTOS -->
@@ -95,6 +99,10 @@
         <select id="p-filter" aria-label="Filtrar produtos">
           <option value="">Todos</option><option value="promo">Em promoção</option><option value="new">Novidades</option><option value="nophoto">Sem foto</option>
         </select>
+        <div class="view-toggle" role="group" aria-label="Exibição dos produtos">
+          <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Grade</button>
+          <button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>Lista</button>
+        </div>
       </div>
       <div class="products" id="products"></div>
     </section>
@@ -681,10 +689,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612031000"></script>
-<script src="js/db.js?v=202612031000"></script>
-<script src="js/common.js?v=202612031000"></script>
-<script src="js/pix.js?v=202612031000"></script>
-<script src="js/painel.js?v=202612031000"></script>
+<script src="config.js?v=202612041200"></script>
+<script src="js/db.js?v=202612041200"></script>
+<script src="js/common.js?v=202612041200"></script>
+<script src="js/pix.js?v=202612041200"></script>
+<script src="js/painel.js?v=202612041200"></script>
 </body>
 </html>

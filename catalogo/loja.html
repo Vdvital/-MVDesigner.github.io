@@ -4,10 +4,19 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
 <title>Catálogo</title>
-<link rel="stylesheet" href="css/loja.css?v=202612031000">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
+<link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="stylesheet" href="css/loja.css?v=202612041200">
 </head>
 <body>
-<div id="loading" class="state"><div class="spinner" aria-hidden="true"></div><p>Carregando catálogo…</p></div>
+<!-- prévia da página enquanto o catálogo carrega (some quando os produtos chegam) -->
+<div id="loading" class="skel" role="status"><span class="sr-only">Carregando catálogo…</span>
+  <div class="sk-hero" aria-hidden="true"><div class="hero-inner"><i class="sk sk-title"></i><i class="sk sk-line"></i><span class="sk-pills"><i class="sk sk-pill"></i><i class="sk sk-pill"></i></span></div></div>
+  <div class="sk-bar" aria-hidden="true"><div class="filters-inner"><i class="sk sk-tabs"></i><i class="sk sk-search"></i><i class="sk sk-cart"></i></div><div class="sk-chips"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>
+  <div class="content" aria-hidden="true"><i class="sk sk-h2"></i><div class="grid">
+    <div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div><div class="sk-card"><i class="sk sk-img"></i><i class="sk sk-t1"></i><i class="sk sk-t2"></i><i class="sk sk-btn"></i></div>
+  </div></div>
+</div>
 
 <div id="unavailable" class="state" hidden>
   <h1>Catálogo indisponível</h1>
@@ -15,6 +24,7 @@
 </div>
 
 <div id="app" hidden>
+  <div id="cart-live" class="sr-only" aria-live="polite"></div>
   <div class="aviso-banner" id="aviso-banner" hidden></div>
   <div class="staff-bar" id="staff-bar" hidden>
     <span><b id="staff-who"></b> · <span id="staff-msg"></span></span>
@@ -108,7 +118,6 @@
     </button>
   </div>
   <button class="to-top" id="to-top" aria-label="Voltar ao topo" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 14l6-6 6 6"/></svg></button>
-  <button class="cart-float" id="cart-float" aria-label="Abrir carrinho" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 10.2a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.4-1.1L21 8H6.2M9 20h.01M18 20h.01"/></svg><b class="badge" id="cart-float-count">0</b></button>
   <a class="wa-float" id="wa-float" target="_blank" rel="noopener" hidden aria-label="Falar no WhatsApp">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
   </a>
@@ -185,10 +194,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612031000"></script>
-<script src="js/db.js?v=202612031000"></script>
-<script src="js/common.js?v=202612031000"></script>
-<script src="js/orcamento.js?v=202612031000"></script>
-<script src="js/loja.js?v=202612031000"></script>
+<script src="config.js?v=202612041200"></script>
+<script src="js/db.js?v=202612041200"></script>
+<script src="js/common.js?v=202612041200"></script>
+<script src="js/orcamento.js?v=202612041200"></script>
+<script src="js/loja.js?v=202612041200"></script>
 </body>
 </html>

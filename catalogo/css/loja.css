@@ -3,7 +3,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45}
 a{color:inherit}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* foco do teclado: tinta escura (contraste alto em qualquer cor de loja); branco sobre fundos escuros */
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hero:not(.no-cover) :focus-visible,.staff-bar :focus-visible{outline-color:#fff}
 [hidden]{display:none!important}
 
 .state{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted)}
@@ -24,7 +26,9 @@ button,input{font:inherit;color:inherit}
 .hero.no-cover .hero-links a{background:#0001;border-color:#0002}
 
 /* filtros */
-.filters{position:sticky;top:0;z-index:10;background:#f6f5f2ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.filters{position:sticky;top:0;z-index:10;background:#f6f5f2ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+/* celular: some ao rolar para baixo, volta ao rolar para cima (controlado em loja.js) */
+@media(max-width:700px){.filters.hide{transform:translateY(-100%)}}
 .filters-inner{max-width:1240px;margin:0 auto;padding:12px 24px 8px;display:flex;gap:12px;align-items:center}
 .filters #q{flex:1;max-width:420px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:10px 16px;min-width:0}
 .tabs{display:flex;background:#ebe9e4;border-radius:99px;padding:4px;gap:2px}
@@ -43,7 +47,7 @@ button,input{font:inherit;color:inherit}
 .content{max-width:1240px;margin:0 auto;padding:26px 24px 80px}
 .content h2{font-size:22px;letter-spacing:-.5px;margin:10px 0 16px;display:flex;align-items:center;gap:10px}
 .content h2 small{font-size:13px;color:var(--muted);font-weight:500}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--promo);animation:beat 1.6s ease-in-out infinite}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--promo);animation:beat 1.6s ease-in-out 4}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 .promo-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,240px);gap:16px;overflow-x:auto;padding:6px 4px 18px;margin:0 -4px 20px;scroll-snap-type:x mandatory}
@@ -52,10 +56,10 @@ button,input{font:inherit;color:inherit}
 /* produto */
 .item{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .item .open{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1;border-radius:16px 16px 0 0}
-.item .open:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.item .open:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .item .add{margin:0 12px 12px;border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:9px;font-weight:800;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
 .item .add:hover,.item .add.added{background:var(--ink);color:#fff}
-.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001a}
+@media(hover:hover){.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001a}} /* no celular o card não fica "levantado" depois do toque */
 .item .ph{aspect-ratio:1;width:100%;object-fit:contain;background:#fff;border-radius:16px 16px 0 0;display:block}
 .item .no-img{aspect-ratio:1;width:100%;display:flex;align-items:center;justify-content:center;background:#efeeea;color:#aaa;font-weight:800;letter-spacing:1px;border-radius:16px 16px 0 0}
 .item .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
@@ -67,18 +71,19 @@ button,input{font:inherit;color:inherit}
 .price .now.promo{color:var(--promo)}
 
 /* PROMOÇÃO — selo ao lado do produto pulsando levemente */
-.item.is-promo{border-color:#e8263a55;animation:glow 2.4s ease-in-out infinite}
-.promo-tag{position:absolute;top:12px;right:-8px;z-index:2;background:var(--promo);color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px;line-height:1;padding:8px 10px;border-radius:10px 10px 0 10px;box-shadow:0 6px 16px #e8263a55;transform-origin:right center;animation:pulse 1.6s ease-in-out infinite}
+.item.is-promo{border-color:#e8263a55}
+.promo-tag{position:absolute;top:12px;right:-8px;z-index:2;background:var(--promo);color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px;line-height:1;padding:8px 10px;border-radius:10px 10px 0 10px;box-shadow:0 6px 16px #e8263a55;transform-origin:right center}
+/* pulsa 3 vezes quando o card entra na tela (classe .seen vem do loja.js) e depois fica parado */
+.item.seen .promo-tag,#detail .promo-tag{animation:pulse 1.6s ease-in-out 3}
 .promo-tag::after{content:"";position:absolute;right:0;bottom:-8px;border-left:8px solid #9b1323;border-bottom:8px solid transparent}
 .promo-tag small{display:block;font-size:9px;font-weight:700;letter-spacing:1.4px;opacity:.9;margin-bottom:3px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes beat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
-@keyframes glow{0%,100%{box-shadow:0 0 0 0 #e8263a00}50%{box-shadow:0 0 0 4px #e8263a1f}}
 
 /* aba categorias */
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .cat-card{position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;background:#efeeea;text-align:left;color:#fff;transition:transform .25s,box-shadow .25s}
-.cat-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001f}
+@media(hover:hover){.cat-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0000001f}}
 .cat-card .cat-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .cat-card .no-img.cat-img{display:flex;align-items:center;justify-content:center;color:#bbb;font-weight:800}
 .cat-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#000c)}
@@ -88,8 +93,6 @@ button,input{font:inherit;color:inherit}
 .cat-info em{font-style:normal;color:#ffd0d5;font-weight:700}
 
 /* carrinho */
-.cart-float{position:fixed;right:18px;bottom:88px;width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px #0004;z-index:20;cursor:pointer}
-.cart-float .badge{position:absolute;top:-2px;right:-2px}
 dialog.drawer[open]{display:flex;flex-direction:column;position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:100%;width:min(440px,100%);border-radius:0;animation:slide .25s ease}
 @keyframes slide{from{transform:translateX(40px);opacity:.4}}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
@@ -261,12 +264,13 @@ dialog::backdrop{background:#000a}
 .box-input input{border-radius:0 10px 10px 0}
 /* selo NOVO e seção Novidades */
 .new-tag{position:absolute;top:12px;left:-8px;z-index:2;background:#111;color:#fff;font-weight:900;font-size:11px;letter-spacing:1.4px;padding:8px 10px;border-radius:10px 10px 10px 0;box-shadow:0 6px 16px #0003;overflow:hidden;animation:new-pop .5s cubic-bezier(.3,1.6,.5,1) both}
-.new-tag::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff55 50%,transparent 70%);transform:translateX(-120%);animation:shine 2.8s ease-in-out 1s infinite}
+.new-tag::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff55 50%,transparent 70%);transform:translateX(-120%)}
+.item.seen .new-tag::before,#detail .new-tag::before{animation:shine 2.8s ease-in-out .6s 2}
 .new-tag::after{content:"";position:absolute;left:0;bottom:-8px;border-right:8px solid #000;border-bottom:8px solid transparent}
 .item.is-new{border-color:#1112}
 @keyframes new-pop{from{transform:scale(.6);opacity:0}}
 @keyframes shine{0%{transform:translateX(-120%)}40%,100%{transform:translateX(120%)}}
-.spark{display:inline-block;animation:beat 1.8s ease-in-out infinite}
+.spark{display:inline-block;animation:beat 1.8s ease-in-out 4}
 @media(max-width:700px){.new-tag{font-size:10px;padding:7px 8px;left:-6px}}
 /* dados do cliente no pedido */
 .client-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:4px 0 2px;background:#fff;display:flex;flex-direction:column;gap:4px}
@@ -297,9 +301,9 @@ dialog::backdrop{background:#000a}
   .cb-text small{font-size:12px;opacity:.75}
   .cb-text b{font-size:16px}
   .cb-arrow{font-size:20px;font-weight:800}
-  body.has-checkout .cart-float{display:none}
+  /* no máximo 2 botões flutuando: barra de pedido + WhatsApp (o "voltar ao topo" sai) */
   body.has-checkout .wa-float{bottom:92px}
-  body.has-checkout .to-top{bottom:92px}
+  body.has-checkout .to-top{display:none}
   body.has-checkout .foot{padding-bottom:150px}
 }
 @keyframes bar-up{from{transform:translateY(100%)}}
@@ -371,7 +375,7 @@ dialog::backdrop{background:#000a}
 .receb-opts b{display:block;font-size:13.5px}
 .receb-opts small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .receb-opts input:checked+span{border-color:var(--ink);background:#f6f5f2;box-shadow:inset 0 0 0 1px var(--ink)}
-.receb-opts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.receb-opts input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
 .receb-info{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .staff-actions #staff-wa{background:#25d366;border-color:#25d366;color:#08311a}
 
@@ -385,7 +389,7 @@ dialog::backdrop{background:#000a}
 .vt-head input[hidden]{display:none}
 .vt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .vt-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
-.vt-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0000001a}
+@media(hover:hover){.vt-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0000001a}}
 .vt-cover{position:relative;display:flex;align-items:flex-end;padding:14px;height:150px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#111)) center/cover;text-decoration:none}
 .vt-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#0006)}
 .vt-cover img,.vt-ini{position:relative;z-index:1;width:58px;height:58px;border-radius:14px;background:#fff;object-fit:contain;padding:6px;box-shadow:0 6px 18px #0003}
@@ -415,3 +419,80 @@ dialog::backdrop{background:#000a}
 .desc-quick button[hidden]{display:none}
 .desc-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);margin-bottom:2px}
 .desc-line b{color:#1f9d55}
+
+/* celular/tablet: campos com 16px para o iPhone não dar zoom ao tocar neles */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+
+/* ---------- prévia enquanto o catálogo carrega ---------- */
+.skel{min-height:100vh}
+.sk{display:block;border-radius:10px;background:linear-gradient(90deg,#ebe9e4 30%,#f5f4f0 50%,#ebe9e4 70%) 0 0/300% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+.sk-hero{min-height:300px;display:flex;align-items:flex-end;background:#e2dfd8}
+.sk-hero .sk{background-image:linear-gradient(90deg,#d6d3cb 30%,#e6e3dc 50%,#d6d3cb 70%)}
+.sk-title{width:min(55%,420px);height:52px;border-radius:12px}
+.sk-line{width:min(70%,460px);height:14px;margin-top:16px}
+.sk-pills{display:flex;gap:10px;margin-top:18px}
+.sk-pill{width:110px;height:36px;border-radius:99px}
+.sk-bar{border-bottom:1px solid var(--line)}
+.sk-tabs{width:190px;height:40px;border-radius:99px}
+.sk-search{flex:1;max-width:420px;height:42px;border-radius:99px}
+.sk-cart{width:120px;height:42px;border-radius:99px;margin-left:auto}
+.sk-chips{max-width:1240px;margin:0 auto;padding:0 24px 10px;display:flex;gap:8px;overflow:hidden}
+.sk-chips .sk{flex:0 0 90px;height:34px;border-radius:99px}
+.sk-h2{width:160px;height:24px;margin:10px 0 16px}
+.sk-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
+.sk-img{aspect-ratio:1;border-radius:0}
+.sk-t1{height:12px;width:40%;margin:6px 14px 0}
+.sk-t2{height:16px;width:80%;margin:0 14px}
+.sk-btn{height:36px;margin:6px 12px 0}
+@media(max-width:700px){
+  .sk-hero{min-height:190px}
+  .sk-title{height:34px}
+  .sk-search{order:3;flex:1 0 100%;max-width:none}
+  .sk-cart{width:44px}
+  .sk-chips{padding:0 16px 8px}
+}
+
+/* ---------- ficha do produto no celular: sobe de baixo, fecha ao arrastar ---------- */
+@media(max-width:700px){
+  #detail[open]{display:block;width:100%;max-width:100%;margin:auto 0 0;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);animation:sheet-up .3s cubic-bezier(.2,.8,.2,1)}
+  #detail::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:9px;background:#0003;z-index:3}
+  /* o X acompanha a rolagem: fica sempre à mão */
+  #detail .close{position:sticky;top:10px;right:auto;display:flex;align-items:center;justify-content:center;margin:12px 12px -52px auto;background:#fffffff2;box-shadow:0 2px 10px #0002;z-index:4}
+  #detail .d-gallery{padding-top:60px}
+}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+
+/* ---------- acabamento ---------- */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* números com a mesma largura: preço e total não "dançam" quando mudam */
+.price,.badge,#count,.drawer-foot .total,.c-side,.min-box,.desc-line,.cb-text,.cb-icon b,.stepper span,.qty input,.boxprice{font-variant-numeric:tabular-nums}
+/* títulos quebram a linha de forma equilibrada; textos curtos evitam palavra sozinha na última linha */
+.hero h1,.content h2,.d-info h3,.drawer-head h3,.cat-info b,.vt-body h3,.state h1{text-wrap:balance}
+.item .name,.hero p,#d-desc,.hint,.cat-info small,.vt-body p{text-wrap:pretty}
+/* contorno neutro bem leve: foto de fundo branco não se mistura com o card branco */
+.item .ph,.d-main img,.d-thumbs img,.c-img{outline:1px solid #0000001a;outline-offset:-1px}
+/* toque: o botão "afunda" um pouco ao ser pressionado */
+.item .add,.btn-cart,.checkout-bar button,.more,.cart-btn{transition-property:background-color,color,transform;transition-duration:.15s;transition-timing-function:ease-out}
+.item .add:active,.btn-cart:active,.checkout-bar button:active,.more:active,.cart-btn:active{transform:scale(.97)}
+
+/* ---------- alvos de toque: no celular/tablet, pelo menos 40–44px ---------- */
+@media(pointer:coarse){
+  .qty.sm button{width:40px;height:40px}
+  .stepper button{width:44px;height:42px}
+  .item .add{min-height:42px}
+  .staff-actions a,.staff-actions button{min-height:40px;display:inline-flex;align-items:center;padding:6px 12px}
+  .desc-quick button{min-height:40px;padding:6px 12px}
+  .link{min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
+  .chips button,.pp-ranges button,.sellers button,.filter-btn,.tabs button{min-height:40px}
+  .close{width:44px;height:44px}
+}
+
+/* ---------- avisos (toast): quebram a linha em vez de sair da tela ---------- */
+#toasts{width:max-content;max-width:calc(100vw - 32px)}
+.toast{white-space:normal;text-align:center;text-wrap:pretty;border-radius:16px}
+@media(max-width:700px){body.has-checkout #toasts{bottom:96px}} /* acima da barra de pedido */
+
+/* ---------- altura real da tela no celular ---------- */
+.state,.skel{min-height:100dvh}
+dialog{max-height:calc(100dvh - 24px)}
