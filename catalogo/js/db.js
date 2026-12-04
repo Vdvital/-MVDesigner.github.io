@@ -344,9 +344,15 @@
       return Object.values(this._read("cat_stats", {})).filter((d) => d.day >= from);
     },
     async listQuotes(owner) {
+      // todos os pedidos da conta (o representante vê os de todos os importadores)
       return Object.entries(this._read("cat_quotes", {}))
-        .filter(([, q]) => q.slug === owner.slug)
+        .filter(([, q]) => q.ownerUid === owner.uid || (!q.ownerUid && q.slug === owner.slug))
         .map(([id, q]) => ({ id, ...q }));
+    },
+    async updateQuote(id, patch) {
+      const all = this._read("cat_quotes", {});
+      if (!all[id]) throw new Error("Pedido não encontrado.");
+      Object.assign(all[id], patch); this._write("cat_quotes", all);
     },
 
     async getPrices(slug) {
@@ -667,9 +673,14 @@
     async updatePedido(id, patch) { await this.db.collection("pedidos").doc(id).update(patch); },
     async deletePedido(id) { await this.db.collection("pedidos").doc(id).delete(); },
     async listQuotes(owner) {
-      // só os orçamentos da própria loja (ownerUid gravado na criação)
-      const snap = await this.db.collection("quotes").where("ownerUid", "==", owner.uid).limit(300).get();
+      // pedidos e orçamentos da conta (ownerUid gravado na criação); a equipe vê só os que ela criou
+      const team = TEAM.includes(owner.role);
+      const snap = await this.db.collection("quotes").where(team ? "createdBy" : "ownerUid", "==", owner.uid).limit(1000).get();
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    async updateQuote(id, patch) {
+      try { await this.db.collection("quotes").doc(id).update(patch); }
+      catch (e) { throw new Error("Não foi possível atualizar o pedido. Confira se as regras novas do Firestore foram publicadas."); }
     },
 
     async getPrices(slug) {
@@ -710,7 +721,7 @@
   };
   ["login", "logout", "current", "listUsers", "createUser", "updateUser", "deleteUser",
    "createMember", "listMembers", "updateMember", "deleteMember",
-   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor"].forEach((fn) => {
+   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor", "updateQuote"].forEach((fn) => {
     window.DB[fn] = async (...args) => {
       await window.DB.init();
       if (!impl[fn]) throw new Error("Função indisponível neste modo.");

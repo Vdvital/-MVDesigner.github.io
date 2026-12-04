@@ -83,7 +83,11 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() <= 300
         && request.resource.data.ownerUid == catalog(request.resource.data.slug).uid
         && catalogActive(request.resource.data.slug);
-      allow update, delete: if isAdmin();
+      // situação do pedido (novo → negociação → fechado → separação → faturado → entregue / perdido) e anotações
+      allow update: if isAdmin() || (signedIn()
+        && (resource.data.ownerUid == request.auth.uid || resource.data.get('createdBy', '') == request.auth.uid || isTeamOf(resource.data.slug))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusAt', 'historico', 'nota']));
+      allow delete: if isAdmin();
     }
 
     // ---------------- Estatísticas de procura (um registro por loja por dia) ----------------

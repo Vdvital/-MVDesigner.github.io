@@ -207,13 +207,14 @@
   $("#share-wa").addEventListener("click", () => markShared());
 
   /* ---------- abas ---------- */
-  const TABS = ["produtos", "loja", "fotos", "equipe", "procura", "orcamentos", "compartilhar"];
+  const TABS = ["produtos", "loja", "fotos", "equipe", "procura", "orcamentos", "clientes", "compartilhar"];
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = "produtos";
     $$(".tabs-nav [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     $$(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
     if (name === "orcamentos") loadQuotes();
+    if (name === "clientes") loadQuotes().then(() => renderClients());
     if (name === "procura") loadDash();
     if (focus) { const t = $(`.tab-panel[data-panel="${name}"] input:not([type=file]):not([readonly]), .tab-panel[data-panel="${name}"] button`); t && t.focus({ preventScroll: true }); }
   }
@@ -641,58 +642,189 @@
     await save("Produtos salvos!");
   });
 
-  /* ---------- histórico de orçamentos ---------- */
+  /* ---------- PEDIDOS: situação de cada orçamento/pedido ---------- */
   var quotes = null; // var: a aba pode ser aberta pelo endereço (#orcamentos) antes desta linha
+  var qStatus = "";
+  var fornNames = null; // representante: slug → nome do importador
+  const ST = [
+    ["novo", "Novo", "st-novo"], ["negociacao", "Em negociação", "st-neg"], ["fechado", "Venda fechada", "st-fech"],
+    ["separacao", "Em separação", "st-sep"], ["faturado", "Faturado", "st-fat"], ["entregue", "Entregue", "st-ent"], ["perdido", "Perdido / cancelado", "st-perd"]
+  ];
+  const VENDIDO = ["fechado", "separacao", "faturado", "entregue"];
+  const ABERTO = ["novo", "negociacao"];
+  const stOf = (q) => (ST.some((x) => x[0] === q.status) ? q.status : "novo");
+  const stLabel = (k) => (ST.find((x) => x[0] === k) || ST[0])[1];
   function qTotal(q) { const t = (q.items || []).reduce((s, it) => s + (it.unit != null ? it.unit * it.qty : 0), 0); return t * (1 - (Number(q.desconto) || 0) / 100); }
   async function loadQuotes(force) {
-    if (quotes && !force) return renderQuotes();
-    try { quotes = await DB.listQuotes(me); }
-    catch (e) { quotes = []; $("#qh-list").innerHTML = `<tr><td colspan="6" class="empty">Não foi possível carregar os orçamentos. ${DB.mode === "firebase" ? "Confira se as regras novas do Firestore foram publicadas." : ""}</td></tr>`; return; }
+    if (quotes && !force) { renderQuotes(); return; }
+    try { quotes = await DB.listQuotes(real); }
+    catch (e) { quotes = []; $("#qh-list").innerHTML = `<tr><td colspan="6" class="empty">Não foi possível carregar os pedidos. ${DB.mode === "firebase" ? "Confira se as regras novas do Firestore foram publicadas." : ""}</td></tr>`; return; }
     quotes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    $("#tab-count-quotes").textContent = quotes.length || "";
+    if (isRep && !fornNames) fornNames = Object.fromEntries(fornecedores.map((f) => [f.slug, (f.store && f.store.name) || f.slug]));
+    const novos = quotes.filter((q) => stOf(q) === "novo").length;
+    $("#tab-count-quotes").textContent = novos || "";
+    $("#tab-count-cli").textContent = clientsOf(quotes).length || "";
     const sellers = [...new Set(quotes.map((q) => (q.seller && q.seller.name) || q.sellerName).filter(Boolean))].sort();
     $("#qh-seller").innerHTML = `<option value="">Todos os vendedores</option>` + sellers.map((n) => `<option>${esc(n)}</option>`).join("");
+    if (isRep) {
+      $("#qh-forn").hidden = false;
+      $("#qh-forn").innerHTML = `<option value="">Todos os importadores</option>` + Object.entries(fornNames).map(([k, n]) => `<option value="${esc(k)}" ${k === me.slug ? "" : ""}>${esc(n)}</option>`).join("");
+    }
     renderQuotes();
   }
-  function renderQuotes() {
-    const term = $("#qh-search").value.trim().toLowerCase(), seller = $("#qh-seller").value, days = Number($("#qh-period").value);
+  function quoteFilter(ignoreStatus) {
+    const term = $("#qh-search").value.trim().toLowerCase(), seller = $("#qh-seller").value, days = Number($("#qh-period").value), forn = isRep ? $("#qh-forn").value : "";
     const since = days ? Date.now() - days * 86400000 : 0;
-    const list = (quotes || []).filter((q) => {
+    return (quotes || []).filter((q) => {
       const sname = (q.seller && q.seller.name) || q.sellerName || "";
       if (seller && sname !== seller) return false;
+      if (forn && q.slug !== forn) return false;
       if (since && (q.createdAt || 0) < since) return false;
-      return !term || [q.number, q.client, q.clientDoc, q.clientPhone, sname].some((v) => String(v || "").toLowerCase().includes(term));
+      if (!ignoreStatus && qStatus && stOf(q) !== qStatus) return false;
+      return !term || [q.number, q.client, q.clientDoc, String(q.clientDoc || "").replace(/\D/g, ""), q.clientPhone, sname].some((v) => String(v || "").toLowerCase().includes(term));
     });
-    const orc = list.filter((q) => q.tipo !== "consulta"), peds = list.length - orc.length;
-    const sum = orc.reduce((t, q) => t + qTotal(q), 0);
+  }
+  function renderQuotes() {
+    const all = quoteFilter(true), list = quoteFilter(false);
+    const vend = all.filter((q) => VENDIDO.includes(stOf(q))), aberto = all.filter((q) => ABERTO.includes(stOf(q)));
+    const vSum = vend.reduce((t, q) => t + qTotal(q), 0), aSum = aberto.reduce((t, q) => t + qTotal(q), 0);
+    const decididos = all.filter((q) => !ABERTO.includes(stOf(q))).length;
     $("#qh-stats").innerHTML = `
-      <div><small>Orçamentos${peds ? ` · ${peds} pedidos de clientes` : ""}</small><b>${list.length}</b></div>
-      <div><small>Valor somado</small><b>${U.money(sum) || "R$ 0,00"}</b></div>
-      <div><small>Ticket médio</small><b>${orc.length ? U.money(sum / orc.length) : "—"}</b></div>`;
+      <div><small>Em aberto</small><b>${aberto.length}</b><span>${U.money(aSum) || "R$ 0,00"} em negociação</span></div>
+      <div class="ok"><small>Vendido</small><b>${U.money(vSum) || "R$ 0,00"}</b><span>${vend.length} ${vend.length === 1 ? "pedido" : "pedidos"}</span></div>
+      <div><small>Conversão</small><b>${decididos ? Math.round((vend.length / decididos) * 100) + "%" : "—"}</b><span>dos pedidos já decididos</span></div>
+      <div><small>Ticket médio</small><b>${vend.length ? U.money(vSum / vend.length) : "—"}</b><span>das vendas fechadas</span></div>`;
+    const count = (k) => all.filter((q) => stOf(q) === k).length;
+    $("#qh-status").innerHTML = `<button type="button" data-st="" aria-pressed="${!qStatus}">Todos <b>${all.length}</b></button>` +
+      ST.map(([k, l, c]) => `<button type="button" data-st="${k}" class="${c}" aria-pressed="${qStatus === k}">${l} <b>${count(k)}</b></button>`).join("");
     const base = new URL("orcamento.html", location.href).href;
     $("#qh-list").innerHTML = list.length ? list.map((q) => {
       const link = `${base}?id=${encodeURIComponent(q.id)}`;
       const phone = String(q.clientPhone || "").replace(/\D/g, "");
-      const wa = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(`Olá! Segue o orçamento ${q.number} — ${store.name || ""}:\n${link}`)}` : "";
-      const units = (q.items || []).reduce((t, it) => t + it.qty, 0);
-      return `<tr>
-        <td><b>${esc(q.number)}</b>${q.tipo === "consulta" ? ` <span class="pill expirando" title="Enviado pelo cliente no Consultar preço">Pedido do cliente</span>` : ""}<div class="muted">${U.dateTime(q.createdAt)}</div></td>
-        <td><b>${esc(q.client || "—")}</b><div class="muted">${esc([q.clientDoc, q.clientPhone].filter(Boolean).join(" · "))}</div></td>
-        <td>${esc((q.seller && q.seller.name) || q.sellerName || "—")}<div class="muted">${esc((q.seller && q.seller.role) || "")}</div></td>
-        <td>${(q.items || []).length}<div class="muted">${units} un</div></td>
-        <td><b>${q.tipo === "consulta" && !qTotal(q) ? "A consultar" : U.money(qTotal(q)) || "—"}</b></td>
+      const wa = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(`Olá! Segue o ${q.tipo === "consulta" ? "pedido" : "orçamento"} ${q.number} — ${(q.store && q.store.name) || store.name || ""}:\n${link}`)}` : "";
+      const st = stOf(q), units = (q.items || []).reduce((t, it) => t + it.qty, 0);
+      return `<tr data-id="${esc(q.id)}">
+        <td><b>${esc(q.number)}</b>${q.tipo === "consulta" ? ` <span class="pill expirando" title="Enviado pelo cliente no Consultar preço">Do cliente</span>` : ""}<div class="muted">${U.dateTime(q.createdAt)}</div>${isRep && fornNames[q.slug] ? `<div class="muted forn-tag">${esc(fornNames[q.slug])}</div>` : ""}</td>
+        <td><b>${esc(q.client || "—")}</b><div class="muted">${esc([q.clientDoc, q.clientPhone].filter(Boolean).join(" · "))}</div>${q.nota ? `<div class="q-nota">📝 ${esc(q.nota)}</div>` : ""}</td>
+        <td>${esc((q.seller && q.seller.name) || q.sellerName || "—")}<div class="muted">${(q.items || []).length} itens · ${units} un</div></td>
+        <td data-label="Total"><b>${q.tipo === "consulta" && !qTotal(q) ? "A consultar" : U.money(qTotal(q)) || "—"}</b>${q.desconto ? `<div class="muted">desc. ${String(q.desconto).replace(".", ",")}%</div>` : ""}</td>
+        <td data-label="Situação"><select class="st-sel ${(ST.find((x) => x[0] === st) || ST[0])[2]}" data-st-sel aria-label="Situação do pedido ${esc(q.number)}">${ST.map(([k, l]) => `<option value="${k}" ${k === st ? "selected" : ""}>${l}</option>`).join("")}</select>
+          ${q.statusAt ? `<div class="muted">desde ${U.date(q.statusAt)}</div>` : ""}</td>
         <td class="actions">
-          <a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">Abrir PDF</a>
-          ${wa ? `<a class="btn sm wa" href="${esc(wa)}" target="_blank" rel="noopener">Enviar ao cliente</a>` : ""}
-          <button class="btn sm ghost" data-copy="${esc(link)}">Copiar link</button>
+          <a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">PDF</a>
+          ${wa ? `<a class="btn sm wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+          <details class="more"><summary class="btn sm" aria-label="Mais ações">⋯</summary><div class="more-menu" role="menu">
+            <button type="button" role="menuitem" data-act="nota">📝 ${q.nota ? "Editar anotação" : "Anotar"}</button>
+            <a role="menuitem" href="loja.html?loja=${encodeURIComponent(q.slug)}&repetir=${encodeURIComponent(q.id)}" target="_blank" rel="noopener">🔁 Repetir este pedido</a>
+            <button type="button" role="menuitem" data-act="hist">🕘 Histórico da situação</button>
+            <button type="button" role="menuitem" data-copy="${esc(link)}">🔗 Copiar link</button>
+          </div></details>
         </td></tr>`;
-    }).join("") : `<tr><td colspan="6" class="empty">${quotes && quotes.length ? "Nenhum orçamento com esses filtros." : "Nenhum orçamento ainda. Quando a equipe enviar um orçamento pelo catálogo, ele aparece aqui."}</td></tr>`;
+    }).join("") : `<tr><td colspan="6" class="empty">${quotes && quotes.length ? "Nenhum pedido com esses filtros." : "Nenhum pedido ainda. Os orçamentos da equipe e os pedidos dos clientes aparecem aqui."}</td></tr>`;
   }
-  ["#qh-search", "#qh-seller", "#qh-period"].forEach((s) => $(s).addEventListener("input", renderQuotes));
-  $("#qh-list").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-copy]"); if (!b) return;
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast("Link do orçamento copiado."); } catch { prompt("Copie o link:", b.dataset.copy); }
+  ["#qh-search", "#qh-seller", "#qh-period", "#qh-forn"].forEach((s) => $(s).addEventListener("input", renderQuotes));
+  $("#qh-status").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (!b) return; qStatus = b.dataset.st; renderQuotes(); });
+  async function setQuote(q, patch, msg) {
+    try { await DB.updateQuote(q.id, patch); Object.assign(q, patch); if (msg) toast(msg); }
+    catch (err) { toast(err.message, "err"); }
+    renderQuotes(); $("#tab-count-quotes").textContent = quotes.filter((x) => stOf(x) === "novo").length || "";
+  }
+  $("#qh-list").addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-st-sel]"); if (!sel) return;
+    const q = quotes.find((x) => x.id === sel.closest("tr").dataset.id); if (!q) return;
+    const st = sel.value, now = Date.now();
+    const historico = [...(q.historico || []), { s: st, at: now, by: real.name || real.email }].slice(-30);
+    await setQuote(q, { status: st, statusAt: now, historico }, `Pedido ${q.number}: ${stLabel(st)}.`);
   });
+  $("#qh-list").addEventListener("click", async (e) => {
+    const cp = e.target.closest("[data-copy]");
+    if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast("Link copiado."); } catch { prompt("Copie o link:", cp.dataset.copy); } return; }
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const q = quotes.find((x) => x.id === b.closest("tr").dataset.id); if (!q) return;
+    b.closest("details") && (b.closest("details").open = false);
+    if (b.dataset.act === "nota") {
+      const t = await U.ask({ title: `Anotação do pedido ${q.number}`, text: "Ex.: cliente pediu entrega na sexta; aguardando aprovação do comprador.", input: { value: q.nota || "", placeholder: "Escreva uma anotação" }, ok: "Salvar" });
+      if (t === null) return;
+      await setQuote(q, { nota: t.trim().slice(0, 300) }, "Anotação salva.");
+    }
+    if (b.dataset.act === "hist") {
+      const h = (q.historico || []).slice().reverse();
+      await U.ask({ title: `Histórico do pedido ${q.number}`, text: h.length ? h.map((x) => `${U.dateTime(x.at)} — ${stLabel(x.s)}${x.by ? ` (${x.by})` : ""}`).join("\n") : `Criado em ${U.dateTime(q.createdAt)}. A situação ainda não foi alterada.`, ok: "Fechar", cancel: "Voltar" });
+    }
+  });
+  document.addEventListener("click", (e) => { document.querySelectorAll("#qh-list details.more[open], #cl-list details.more[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+
+  /* ---------- CLIENTES: montado a partir dos pedidos ---------- */
+  const digits = (v) => String(v || "").replace(/\D/g, "");
+  function clientsOf(list) {
+    const map = new Map();
+    (list || []).forEach((q) => {
+      const key = digits(q.clientDoc) || digits(q.clientPhone) || String(q.client || "").trim().toLowerCase();
+      if (!key) return;
+      if (!map.has(key)) map.set(key, { key, name: q.client, doc: q.clientDoc, phone: q.clientPhone, pedidos: [], vendidos: 0, total: 0, last: 0, lastVenda: 0, lastQ: null });
+      const c = map.get(key);
+      c.pedidos.push(q);
+      if ((q.createdAt || 0) > c.last) { c.last = q.createdAt || 0; c.lastQ = q; c.name = q.client || c.name; c.phone = q.clientPhone || c.phone; c.doc = q.clientDoc || c.doc; }
+      if (VENDIDO.includes(stOf(q))) { c.vendidos++; c.total += qTotal(q); c.lastVenda = Math.max(c.lastVenda, q.createdAt || 0); }
+    });
+    return [...map.values()];
+  }
+  const diasDesde = (t) => (t ? Math.floor((Date.now() - t) / 86400000) : null);
+  function cliSit(c) {
+    if (!c.vendidos) return ["nunca", "Só orçou", "st-neg"];
+    const d = diasDesde(c.lastVenda);
+    return d <= 30 ? ["ativo", "Ativo", "st-ent"] : d <= 60 ? ["esfriando", "Esfriando", "st-neg"] : ["parado", "Parado", "st-perd"];
+  }
+  function renderClients() {
+    const all = clientsOf(quotes || []);
+    const term = $("#cl-search").value.trim().toLowerCase(), f = $("#cl-filter").value, sort = $("#cl-sort").value;
+    let list = all.filter((c) => (!f || cliSit(c)[0] === f) && (!term || [c.name, c.doc, digits(c.doc), c.phone, digits(c.phone)].some((v) => String(v || "").toLowerCase().includes(term))));
+    const by = { recente: (a, b) => b.last - a.last, valor: (a, b) => b.total - a.total, pedidos: (a, b) => b.pedidos.length - a.pedidos.length, parado: (a, b) => (a.lastVenda || a.last) - (b.lastVenda || b.last) };
+    list.sort(by[sort] || by.recente);
+    const ativos = all.filter((c) => cliSit(c)[0] === "ativo").length, parados = all.filter((c) => cliSit(c)[0] === "parado").length;
+    const top = all.slice().sort((a, b) => b.total - a.total)[0];
+    $("#cl-stats").innerHTML = `
+      <div><small>Clientes</small><b>${all.length}</b><span>${all.filter((c) => c.vendidos).length} já compraram</span></div>
+      <div class="ok"><small>Ativos</small><b>${ativos}</b><span>compraram nos últimos 30 dias</span></div>
+      <div class="bad"><small>Parados</small><b>${parados}</b><span>sem comprar há mais de 60 dias</span></div>
+      <div><small>Melhor cliente</small><b class="ell">${top && top.total ? esc(top.name || "—") : "—"}</b><span>${top && top.total ? U.money(top.total) : "ainda sem vendas"}</span></div>`;
+    $("#cl-list").innerHTML = list.length ? list.map((c) => {
+      const [, label, cls] = cliSit(c), phone = digits(c.phone), d = diasDesde(c.lastVenda || c.last);
+      const first = String(c.name || "").trim();
+      const msg = cliSit(c)[0] === "parado" || cliSit(c)[0] === "esfriando"
+        ? `Olá, ${first}! Faz um tempinho que não fazemos negócio 😊 Chegaram novidades no catálogo da ${store.name || "loja"}. Posso te mandar o link?`
+        : `Olá, ${first}! Tudo bem? Aqui é da ${store.name || "loja"}.`;
+      const wa = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}` : "";
+      const lq = c.lastQ;
+      return `<tr data-key="${esc(c.key)}">
+        <td><b>${esc(c.name || "—")}</b> <span class="st-pill ${cls}">${label}</span><div class="muted">${esc([c.doc, c.phone].filter(Boolean).join(" · "))}</div></td>
+        <td data-label="Pedidos"><b>${c.pedidos.length}</b><div class="muted">${c.vendidos} ${c.vendidos === 1 ? "venda" : "vendas"}</div></td>
+        <td data-label="Total comprado"><b>${U.money(c.total) || "R$ 0,00"}</b>${c.vendidos ? `<div class="muted">média ${U.money(c.total / c.vendidos)}</div>` : ""}</td>
+        <td data-label="Último pedido">${U.date(c.last)}<div class="muted">${d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`}</div></td>
+        <td class="actions">
+          ${wa ? `<a class="btn sm wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+          ${lq ? `<a class="btn sm" href="loja.html?loja=${encodeURIComponent(lq.slug)}&repetir=${encodeURIComponent(lq.id)}" target="_blank" rel="noopener">🔁 Repetir último</a>` : ""}
+          <button type="button" class="btn sm ghost" data-cli-ver="${esc(digits(c.doc) || c.phone || c.name || "")}">Ver pedidos</button>
+        </td></tr>`;
+    }).join("") : `<tr><td colspan="5" class="empty">${all.length ? "Nenhum cliente com esses filtros." : "Nenhum cliente ainda. Eles aparecem aqui sozinhos quando chegam pedidos ou orçamentos."}</td></tr>`;
+  }
+  ["#cl-search", "#cl-filter", "#cl-sort"].forEach((s) => $(s).addEventListener("input", renderClients));
+  $("#cl-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cli-ver]"); if (!b) return;
+    $("#qh-search").value = b.dataset.cliVer; $("#qh-period").value = ""; qStatus = "";
+    showTab("orcamentos");
+  });
+  $("#cl-export").onclick = async () => {
+    const list = clientsOf(quotes || []);
+    if (!list.length) return toast("Nenhum cliente para exportar.", "err");
+    try {
+      const XLSX = await U.loadXLSX();
+      const ws = XLSX.utils.json_to_sheet(list.map((c) => ({ "Cliente": c.name, "CNPJ/CPF": c.doc || "", "WhatsApp": c.phone || "", "Pedidos": c.pedidos.length, "Vendas": c.vendidos,
+        "Total comprado": Math.round(c.total * 100) / 100, "Último pedido": U.date(c.last), "Situação": cliSit(c)[1] })));
+      ws["!cols"] = [{ wch: 32 }, { wch: 20 }, { wch: 17 }, { wch: 9 }, { wch: 8 }, { wch: 15 }, { wch: 14 }, { wch: 12 }];
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Clientes"); XLSX.writeFile(wb, `clientes-${real.slug}.xlsx`);
+    } catch (err) { toast(err.message, "err"); }
+  };
 
   /* ---------- revista do catálogo (editor com prévia ao vivo) ---------- */
   const rvLink = `${new URL("revista.html", location.href).href}?loja=${encodeURIComponent(me.slug)}`;

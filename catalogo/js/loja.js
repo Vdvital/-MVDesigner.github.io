@@ -733,6 +733,25 @@
   }
   updateCart();
 
+  /* ---------- repetir um pedido (link "Repetir pedido" do painel) ---------- */
+  const repetir = new URLSearchParams(location.search).get("repetir");
+  if (repetir) {
+    try {
+      const q = await DB.getQuote(repetir);
+      if (q && q.slug === slug) {
+        cart = {}; let faltou = 0;
+        (q.items || []).forEach((it) => { if (byCode.has(String(it.code))) cart[String(it.code)] = it.qty; else faltou++; });
+        persist(); updateCart();
+        if (q.client) $("#c-name").value = q.client;
+        if (q.clientDoc) $("#c-doc").value = U.maskDoc(q.clientDoc);
+        if (q.clientPhone) $("#c-phone").value = U.maskPhone(q.clientPhone);
+        $("#cart-open").click();
+        U.toast(`Pedido ${q.number} carregado no carrinho${faltou ? ` (${faltou} ${faltou === 1 ? "produto saiu" : "produtos saíram"} do catálogo)` : ""}. Confira e envie.`);
+      }
+    } catch { /* segue sem repetir */ }
+    history.replaceState(null, "", location.pathname + location.search.replace(/[?&]repetir=[^&]*/, "").replace(/^&/, "?"));
+  }
+
   /* ---------- detalhe ---------- */
   const dlg = $("#detail");
   let current = null;
