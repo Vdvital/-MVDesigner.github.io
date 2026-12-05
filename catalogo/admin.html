@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Administração | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612031000">
+<link rel="stylesheet" href="css/app.css?v=202612051200">
 </head>
 <body>
 <header class="topbar">
@@ -23,6 +23,7 @@
     <button role="tab" data-tab="pedidos" aria-selected="false">Pedidos <span class="count hot" id="tb-ped"></span></button>
     <button role="tab" data-tab="lojas" aria-selected="false">Lojas <span class="count" id="tb-lojas"></span></button>
     <button role="tab" data-tab="acessos" aria-selected="false">Acessos <span class="count live" id="tb-online"></span></button>
+    <button role="tab" data-tab="embalagens" aria-selected="false">📦 Embalagens <span class="count hot" id="tb-emb"></span></button>
   </nav>
 
   <!-- INÍCIO -->
@@ -137,6 +138,31 @@
     </div>
   </section>
   </div>
+  <!-- EMBALAGENS -->
+  <div class="tab-panel" data-panel="embalagens" hidden>
+    <section class="card" aria-labelledby="ep-title">
+      <div class="min-head">
+        <div><h2 id="ep-title">Projetos de embalagem</h2><p class="sub">Pedidos dos clientes da Área de Embalagem. Mude a situação da produção, deixe um recado e anexe as artes. Os arquivos ficam 30 dias depois da conclusão.</p></div>
+        <a class="btn sm" href="embalagem.html" target="_blank" rel="noopener">Ver a área do cliente ↗</a>
+      </div>
+      <div class="toolbar">
+        <input id="ep-search" type="search" placeholder="Buscar por cliente ou projeto" aria-label="Buscar projeto">
+        <select id="ep-filter" aria-label="Filtrar por situação"><option value="abertos">Em andamento</option><option value="solicitado">Novos pedidos</option><option value="concluido">Concluídos</option><option value="">Todos</option></select>
+      </div>
+      <div class="ep-list" id="ep-list"><p class="hint">Carregando…</p></div>
+    </section>
+
+    <section class="card" style="margin-top:18px" aria-labelledby="ec-title">
+      <div class="min-head">
+        <div><h2 id="ec-title">Clientes de embalagem</h2><p class="sub">Só quem você cadastrar aqui entra na Área de Embalagem.</p></div>
+        <button type="button" class="btn sm primary" id="ec-new">+ Novo cliente</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Cliente</th><th>Contato</th><th>Projetos</th><th><span class="sr-only">Ações</span></th></tr></thead>
+        <tbody id="ec-list"><tr><td colspan="4" class="empty">Carregando…</td></tr></tbody>
+      </table></div>
+    </section>
+  </div>
 </main>
 
 <!-- Aviso para as lojas -->
@@ -206,6 +232,20 @@
       </form>
 </dialog>
 
+<!-- Novo cliente de embalagem -->
+<dialog id="dlg-ec" aria-labelledby="ec-dlg-title">
+  <form method="dialog" id="ec-form">
+    <h2 id="ec-dlg-title">Novo cliente de embalagem</h2>
+    <p class="hint" style="margin:-8px 0 14px">Ele entra pela opção "📦 Embalagem" no topo do login.</p>
+    <div class="field"><label for="ec-name">Nome</label><input id="ec-name" maxlength="80" required></div>
+    <div class="field"><label for="ec-emp">Empresa (opcional)</label><input id="ec-emp" maxlength="80"></div>
+    <div class="field"><label for="ec-email">E-mail de login</label><input id="ec-email" type="email" required></div>
+    <div class="field"><label for="ec-pass">Senha inicial</label><div class="link-box"><input id="ec-pass" minlength="6" required autocomplete="new-password"><button type="button" class="btn sm" id="ec-gen">Gerar</button></div></div>
+    <div class="field"><label for="ec-wa">WhatsApp</label><input id="ec-wa" inputmode="tel" placeholder="11 99999-9999"></div>
+    <div class="dialog-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button><button class="btn primary" value="save" id="ec-save">Criar acesso</button></div>
+  </form>
+</dialog>
+
 <!-- Tempo de acesso -->
 <dialog id="dlg-time" aria-labelledby="dlg-time-title">
   <form method="dialog" id="time-form">
@@ -260,10 +300,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612031000"></script>
-<script src="js/db.js?v=202612031000"></script>
-<script src="js/common.js?v=202612031000"></script>
-<script src="js/pix.js?v=202612031000"></script>
-<script src="js/admin.js?v=202612031000"></script>
+<script src="config.js?v=202612051200"></script>
+<script src="js/db.js?v=202612051200"></script>
+<script src="js/common.js?v=202612051200"></script>
+<script src="js/pix.js?v=202612051200"></script>
+<script src="js/admin.js?v=202612051200"></script>
 </body>
 </html>
