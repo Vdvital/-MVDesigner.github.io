@@ -204,6 +204,7 @@
   /* ---------- autenticação nas páginas ---------- */
   /** Página inicial de cada tipo de conta. */
   U.homeFor = (me) => me.role === "admin" ? "admin.html"
+    : me.role === "embalagem" ? "embalagem.html"
     : DB.TEAM.includes(me.role) ? `loja.html?loja=${encodeURIComponent(me.slug)}` : "painel.html";
 
   /** Marca quem está usando o sistema: "online agora" e uma entrada por dia (só para o painel do admin). */
@@ -253,10 +254,30 @@
     if (close) close.onclick = () => { try { localStorage.setItem(key, String(a.id)); } catch { /* ignore */ } el.hidden = true; };
   };
 
+  /* ---------- área de embalagem: etapas da produção e arquivos ---------- */
+  U.EMB_ST = [
+    ["solicitado", "Pedido recebido"], ["analise", "Em análise"], ["criacao", "Em criação"], ["aprovacao", "Aguardando sua aprovação"],
+    ["ajustes", "Em ajustes"], ["aprovado", "Arte aprovada"], ["producao", "Em produção"], ["enviado", "Pronto / enviado"], ["concluido", "Concluído"]
+  ];
+  U.embStLabel = (k) => k === "cancelado" ? "Cancelado" : (U.EMB_ST.find((x) => x[0] === k) || U.EMB_ST[0])[1];
+  U.embStIndex = (k) => Math.max(0, U.EMB_ST.findIndex((x) => x[0] === k));
+  U.fmtBytes = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  /** Baixa um anexo guardado em partes. */
+  U.embDownload = async (a) => {
+    const b64 = await DB.downloadEmbArquivo(a);
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: a.tipo || "application/octet-stream" }));
+    const link = document.createElement("a"); link.href = url; link.download = a.nome || "arquivo"; document.body.appendChild(link); link.click();
+    setTimeout(() => { URL.revokeObjectURL(url); link.parentNode && link.parentNode.removeChild(link); }, 2000);
+  };
+  /** Até quando os arquivos de um projeto concluído ficam disponíveis. */
+  U.embDisponivelAte = (p) => (p.status === "concluido" && p.concluidoAt ? p.concluidoAt + DB.EMB_DIAS * DB.DAY : null);
+
   U.requireLogin = async (role) => {
     const me = await DB.current();
     if (!me) { location.replace("index.html"); return null; }
-    if (DB.TEAM.includes(me.role)) { location.replace(U.homeFor(me)); return null; }
+    if (DB.TEAM.includes(me.role) || me.role === "embalagem") { location.replace(U.homeFor(me)); return null; }
     if (role === "admin" && me.role !== "admin") { location.replace("painel.html"); return null; }
     if (me.role !== "admin" && DB.accessStatus(me) !== "ativo") { await DB.logout(); location.replace("index.html?expirado=1"); return null; }
     U.presence(me);

@@ -414,3 +414,24 @@ A aba reúne os orçamentos da equipe e os pedidos que os clientes mandam pelo "
 **Repetir pedido:** o link `loja.html?loja=...&repetir=ID` carrega os produtos e os dados do cliente no carrinho. Produtos que saíram do catálogo são avisados.
 
 > Requer publicar o `firestore.rules` atualizado. Ele deixa o dono, quem criou e a equipe mudarem a situação e a anotação do pedido.
+
+## Área de Embalagem
+
+O login tem, no topo, a opção **📦 Embalagem**, que leva para `embalagem.html`. É uma subpágina com login próprio, para os clientes que pedem criação de embalagem.
+
+**Admin (aba 📦 Embalagens):**
+- cadastra os clientes de embalagem (conta `role: "embalagem"`), com nome, empresa, e-mail, senha e WhatsApp;
+- envia o acesso pelo WhatsApp, troca a senha, bloqueia ou exclui o cliente;
+- muda a **situação da produção**: Pedido recebido → Em análise → Em criação → Aguardando sua aprovação → Em ajustes → Arte aprovada → Em produção → Pronto/enviado → Concluído, ou Cancelado. Pode deixar um recado para o cliente;
+- **anexa arquivos** (artes, provas), conversa com o cliente e avisa pelo WhatsApp.
+
+**Prazo dos arquivos:** ao marcar **Concluído**, os arquivos ficam disponíveis por **30 dias**. Depois disso, os anexos são apagados sozinhos na próxima vez que o admin abrir a aba. O histórico do projeto continua.
+
+**Cliente:**
+- faz um **novo pedido** com nome do projeto, quantidade ou tamanho, **observação**, **anexos** (até 20 MB cada; os maiores vão por link do Drive ou WeTransfer) e link opcional;
+- acompanha as etapas numa linha do tempo;
+- baixa os arquivos, envia mais arquivos e conversa com você.
+
+**Como os arquivos são guardados:** em partes de cerca de 510 KB na coleção `emb_partes`, sem precisar do Firebase Storage. O projeto fica em `emb_projetos`.
+
+> Requer publicar o `firestore.rules` atualizado, que traz as coleções `emb_projetos` e `emb_partes`.

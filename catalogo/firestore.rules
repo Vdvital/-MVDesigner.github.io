@@ -102,6 +102,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------------- Área de embalagem ----------------
+    // O cliente (conta 'embalagem', criada pelo admin) vê e cria só os projetos dele; o admin muda a situação.
+    function isEmbCliente() { return hasProfile() && me().role == 'embalagem' && me().active != false; }
+    match /emb_projetos/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.clienteUid == request.auth.uid);
+      allow create: if isEmbCliente()
+        && request.resource.data.clienteUid == request.auth.uid
+        && request.resource.data.status == 'solicitado';
+      allow update: if isAdmin() || (isEmbCliente() && resource.data.clienteUid == request.auth.uid
+        && resource.data.status != 'concluido'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['arquivos', 'mensagens', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+    // anexos em partes (cada parte < 1 MB)
+    match /emb_partes/{pid} {
+      allow read: if isAdmin() || (signedIn() && resource.data.clienteUid == request.auth.uid);
+      allow create: if isAdmin() || (isEmbCliente() && request.resource.data.clienteUid == request.auth.uid
+        && request.resource.data.d is string && request.resource.data.d.size() <= 700000);
+      allow delete: if isAdmin();
+    }
+
     // ---------------- Aviso do administrador para todas as lojas ----------------
     match /avisos/{id} {
       allow read: if signedIn();

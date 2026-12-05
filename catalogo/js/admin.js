@@ -71,13 +71,14 @@
   dlgNew.addEventListener("click", (e) => { if (e.target === dlgNew) dlgNew.close(); });
 
   /* ---------------- abas ---------------- */
-  const TABS = ["inicio", "pedidos", "lojas", "acessos"];
+  const TABS = ["inicio", "pedidos", "lojas", "acessos", "embalagens"];
   function showTab(name) {
     if (!TABS.includes(name)) name = "inicio";
     $$(".tabs-nav [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     $$(".tab-panel").forEach((p) => { p.hidden = p.dataset.panel !== name; });
     if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
     if (name === "acessos" && typeof renderAcessos === "function") setTimeout(renderAcessos, 0);
+    if (name === "embalagens" && typeof loadEmb === "function") setTimeout(() => loadEmb(), 0);
   }
   $(".tabs-nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-goto]"); if (b) { showTab(b.dataset.goto); scrollTo({ top: 0, behavior: "smooth" }); } });
@@ -629,4 +630,160 @@
     btn.disabled = false;
   });
   loadAviso();
+  /* ---------- ÁREA DE EMBALAGEM (admin) ---------- */
+  var embProj = [], embCli = [];
+  const embAbertos = (p) => !["concluido", "cancelado"].includes(p.status);
+  async function loadEmb() {
+    try {
+      const [ps, us] = await Promise.all([DB.listEmbProjetos(me), DB.listUsers()]);
+      embProj = ps.sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+      embCli = us.filter((u) => u.role === "embalagem").sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
+    } catch (e) { $("#ep-list").innerHTML = `<p class="hint">Não foi possível carregar. ${DB.mode === "firebase" ? "Publique as regras novas do Firestore." : esc(e.message)}</p>`; return; }
+    await limparExpirados();
+    renderEmb(); renderEmbCli();
+  }
+  /** Apaga os anexos dos projetos concluídos há mais de 30 dias (o histórico continua). */
+  async function limparExpirados() {
+    for (const p of embProj.filter((x) => DB.embExpirado(x) && !x.arquivosLimpos)) {
+      try {
+        for (const a of (p.arquivos || []).filter((x) => x.partes)) await DB.deleteEmbArquivo(p, a.id);
+        const arquivos = (p.arquivos || []).map((a) => (a.partes ? { ...a, partes: 0, expirado: true } : a));
+        await DB.updateEmbProjeto(p.id, { arquivos, arquivosLimpos: true });
+        Object.assign(p, { arquivos, arquivosLimpos: true });
+      } catch { /* tenta de novo na próxima vez */ }
+    }
+  }
+  function renderEmb() {
+    const f = $("#ep-filter").value, q = $("#ep-search").value.trim().toLowerCase();
+    const novos = embProj.filter((p) => p.status === "solicitado").length;
+    $("#tb-emb").textContent = novos || "";
+    const list = embProj.filter((p) => (!f ? true : f === "abertos" ? embAbertos(p) : p.status === f) && (!q || [p.cliente, p.titulo, p.clienteEmail].some((v) => String(v || "").toLowerCase().includes(q))));
+    $("#ep-list").innerHTML = list.length ? list.map((p) => {
+      const ate = U.embDisponivelAte(p), exp = DB.embExpirado(p);
+      const deles = (p.arquivos || []).filter((a) => a.por === "cliente"), meus = (p.arquivos || []).filter((a) => a.por !== "cliente");
+      const conversa = [...(p.etapas || []).filter((x) => x.nota).map((x) => ({ de: "admin", t: x.nota, at: x.at, st: x.s })), ...(p.mensagens || [])].sort((a, b) => a.at - b.at);
+      const row = (a) => `<li><span class="emb-ic" aria-hidden="true">${a.link ? "🔗" : "📄"}</span><div><b>${esc(a.nome)}</b><small>${a.link ? "Link" : a.expirado ? "expirado" : U.fmtBytes(a.tamanho)} · ${U.date(a.at)}</small></div>${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">Abrir</a>` : a.expirado ? "" : `<button type="button" class="btn sm" data-edl="${esc(a.id)}">Baixar</button>`}</li>`;
+      const cli = embCli.find((u) => u.uid === p.clienteUid) || {};
+      const phone = String(cli.whatsapp || "").replace(/\D/g, "");
+      return `<article class="ep-card ${p.status === "solicitado" ? "is-new" : ""}" data-id="${esc(p.id)}">
+        <header class="emb-head"><div><h3>${esc(p.titulo)}</h3><small>${esc(p.cliente || "")}${cli.empresa ? ` · ${esc(cli.empresa)}` : ""} · pedido em ${U.date(p.createdAt)}${p.quantidade ? ` · ${esc(p.quantidade)}` : ""}</small></div>
+          <span class="emb-st ${p.status === "concluido" ? "done" : p.status === "cancelado" ? "cancel" : p.status === "solicitado" ? "attn" : ""}">${esc(U.embStLabel(p.status))}</span></header>
+        ${ate ? `<p class="hint">${exp ? "Arquivos expirados (30 dias após a conclusão)." : `Arquivos disponíveis para o cliente até <b>${U.date(ate)}</b>.`}</p>` : ""}
+        <div class="emb-cols">
+          <section><h4>Observação do cliente</h4><p class="emb-obs">${esc(p.obs || "—")}</p>
+            <h4>Arquivos do cliente</h4><ul class="emb-files">${deles.length ? deles.map(row).join("") : `<li class="muted">Nenhum.</li>`}</ul>
+            <h4>Seus arquivos (artes, provas)</h4><ul class="emb-files">${meus.length ? meus.map(row).join("") : `<li class="muted">Nenhum.</li>`}</ul>
+            ${exp ? "" : `<label class="btn sm" style="margin-top:8px">+ Anexar arquivo para o cliente<input type="file" multiple hidden data-eup></label><p class="hint" data-eprog hidden></p>`}
+          </section>
+          <section><h4>Situação da produção</h4>
+            <div class="ep-status"><select data-est aria-label="Situação">${[...U.EMB_ST, ["cancelado", "Cancelado"]].map(([k, l]) => `<option value="${k}" ${k === p.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+            <textarea data-enota rows="2" maxlength="600" placeholder="Recado para o cliente (opcional). Ex.: a arte está pronta para aprovação."></textarea>
+            <div class="ep-act"><button type="button" class="btn sm primary" data-esave>Atualizar situação</button>
+              ${phone ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/55${phone}?text=${encodeURIComponent(`Olá, ${String(p.cliente || "").split(" ")[0]}! Seu projeto "${p.titulo}" foi atualizado: ${U.embStLabel(p.status)}. Veja na Área de Embalagem: ${new URL("embalagem.html", location.href).href}`)}">Avisar no WhatsApp</a>` : ""}
+              <button type="button" class="btn sm ghost danger" data-edel>Excluir projeto</button></div>
+            <h4>Conversa</h4>
+            <ul class="emb-chat-list">${conversa.length ? conversa.map((m) => `<li class="${m.de === "admin" ? "me" : "them"}"><b>${m.de === "admin" ? "Você" : esc(p.cliente || "Cliente")}</b>${m.st ? ` <small>· ${esc(U.embStLabel(m.st))}</small>` : ""}<p>${esc(m.t)}</p><small>${U.dateTime(m.at)}</small></li>`).join("") : `<li class="muted">Sem mensagens.</li>`}</ul>
+            <form class="emb-say" data-esay><input maxlength="600" placeholder="Responder ao cliente" aria-label="Responder"><button class="btn sm">Enviar</button></form>
+          </section>
+        </div>
+      </article>`;
+    }).join("") : `<p class="hint">${embProj.length ? "Nenhum projeto com esse filtro." : "Nenhum pedido de embalagem ainda. Cadastre um cliente abaixo e envie o acesso para ele."}</p>`;
+  }
+  function renderEmbCli() {
+    $("#ec-list").innerHTML = embCli.length ? embCli.map((u) => {
+      const n = embProj.filter((p) => p.clienteUid === u.uid).length, phone = String(u.whatsapp || "").replace(/\D/g, "");
+      const texto = `Olá, ${String(u.name || "").split(" ")[0]}! Seu acesso à Área de Embalagem da MV Designer:\n${new URL("embalagem.html", location.href).href}\nLogin: ${u.email}`;
+      return `<tr data-uid="${esc(u.uid)}"><td><b>${esc(u.name)}</b>${u.active === false ? ` <span class="pill bloqueado">Bloqueado</span>` : ""}<div class="muted">${esc(u.empresa || "")}</div></td>
+        <td>${esc(u.email)}<div class="muted">${esc(u.whatsapp || "")}</div></td><td>${n}</td>
+        <td class="actions">${phone ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/55${phone}?text=${encodeURIComponent(texto)}">Enviar acesso</a>` : ""}
+          <button type="button" class="btn sm" data-ec="pass">Senha</button>
+          <button type="button" class="btn sm" data-ec="toggle">${u.active === false ? "Desbloquear" : "Bloquear"}</button>
+          <button type="button" class="btn sm ghost danger" data-ec="del">Excluir</button></td></tr>`;
+    }).join("") : `<tr><td colspan="4" class="empty">Nenhum cliente de embalagem ainda.</td></tr>`;
+  }
+  /** Redesenha a lista sem perder a situação e o recado que ainda não foram salvos. */
+  function renderEmbKeep() {
+    const keep = $$("#ep-list [data-id]").map((c) => [c.dataset.id, c.querySelector("[data-est]")?.value, c.querySelector("[data-enota]")?.value]);
+    renderEmb();
+    keep.forEach(([id, st, nota]) => { const c = $(`#ep-list [data-id="${CSS.escape(id)}"]`); if (!c) return; if (st && c.querySelector("[data-est]")) c.querySelector("[data-est]").value = st; if (nota && c.querySelector("[data-enota]")) c.querySelector("[data-enota]").value = nota; });
+  }
+  ["#ep-filter", "#ep-search"].forEach((s) => $(s).addEventListener("input", renderEmb));
+  const projOf = (el) => embProj.find((p) => p.id === el.closest("[data-id]").dataset.id);
+  $("#ep-list").addEventListener("click", async (e) => {
+    const dl = e.target.closest("[data-edl]");
+    if (dl) { const p = projOf(dl), a = (p.arquivos || []).find((x) => x.id === dl.dataset.edl); dl.disabled = true; try { await U.embDownload(a); } catch (err) { toast(err.message, "err"); } dl.disabled = false; return; }
+    const sv = e.target.closest("[data-esave]");
+    if (sv) {
+      const card = sv.closest("[data-id]"), p = projOf(sv), st = card.querySelector("[data-est]").value, nota = card.querySelector("[data-enota]").value.trim();
+      if (st === p.status && !nota) return toast("Escolha outra situação ou escreva um recado.", "err");
+      const patch = { status: st, etapas: [...(p.etapas || []), { s: st, at: Date.now(), ...(nota ? { nota } : {}) }].slice(-60) };
+      if (st === "concluido" && p.status !== "concluido") patch.concluidoAt = Date.now();
+      if (st !== "concluido") patch.concluidoAt = null;
+      try { await DB.updateEmbProjeto(p.id, patch); Object.assign(p, patch); toast(`"${p.titulo}": ${U.embStLabel(st)}.${st === "concluido" ? " Arquivos disponíveis por 30 dias." : ""}`); renderEmb(); }
+      catch (err) { toast(err.message, "err"); }
+      return;
+    }
+    const del = e.target.closest("[data-edel]");
+    if (del) {
+      const p = projOf(del);
+      if (!(await U.ask({ title: `Excluir "${p.titulo}"?`, text: "O projeto, a conversa e os arquivos serão apagados.", ok: "Excluir", danger: true }))) return;
+      try { await DB.deleteEmbProjeto(p.id); embProj = embProj.filter((x) => x.id !== p.id); toast("Projeto excluído."); renderEmb(); renderEmbCli(); } catch (err) { toast(err.message, "err"); }
+    }
+  });
+  $("#ep-list").addEventListener("change", async (e) => {
+    const inp = e.target.closest("[data-eup]"); if (!inp || !inp.files.length) return;
+    const card = inp.closest("[data-id]"), p = projOf(inp), prog = card.querySelector("[data-eprog]");
+    prog.hidden = false;
+    try {
+      const novos = [];
+      for (const [i, f] of [...inp.files].entries()) novos.push(await DB.uploadEmbArquivo(p, f, "admin", (r) => { prog.textContent = `Enviando ${i + 1} de ${inp.files.length}: ${f.name} (${Math.round(r * 100)}%)`; }));
+      const arquivos = [...(p.arquivos || []), ...novos];
+      await DB.updateEmbProjeto(p.id, { arquivos }); p.arquivos = arquivos;
+      toast("Arquivo anexado. O cliente já pode baixar."); renderEmbKeep();
+    } catch (err) { toast(err.message, "err"); prog.hidden = true; }
+  });
+  $("#ep-list").addEventListener("submit", async (e) => {
+    const f = e.target.closest("[data-esay]"); if (!f) return; e.preventDefault();
+    const t = f.querySelector("input").value.trim(); if (!t) return;
+    const p = projOf(f), mensagens = [...(p.mensagens || []), { de: "admin", t, at: Date.now() }].slice(-100);
+    try { await DB.updateEmbProjeto(p.id, { mensagens }); p.mensagens = mensagens; renderEmbKeep(); } catch (err) { toast(err.message, "err"); }
+  });
+  /* clientes de embalagem */
+  const dlgEc = $("#dlg-ec");
+  $("#ec-new").onclick = () => { $("#ec-form").reset(); dlgEc.showModal(); setTimeout(() => $("#ec-name").focus(), 50); };
+  $("#ec-gen").onclick = () => { const c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; $("#ec-pass").value = Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => c[n % c.length]).join(""); };
+  $("#ec-form").addEventListener("submit", async (e) => {
+    if (e.submitter && e.submitter.value !== "save") return;
+    e.preventDefault();
+    const name = $("#ec-name").value.trim(), email = $("#ec-email").value.trim(), password = $("#ec-pass").value;
+    if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email)) return toast("Preencha nome e um e-mail válido.", "err");
+    if (password.length < 6) return toast("A senha precisa ter pelo menos 6 caracteres.", "err");
+    const btn = $("#ec-save"); btn.disabled = true;
+    try {
+      const u = await DB.createEmbCliente({ name, email, password, empresa: $("#ec-emp").value.trim(), whatsapp: $("#ec-wa").value.replace(/\D/g, "") });
+      dlgEc.close(); toast(`Acesso criado para ${u.name}. Envie o login e a senha para ele.`);
+      await loadEmb();
+    } catch (err) { toast(err.message, "err"); }
+    btn.disabled = false;
+  });
+  $("#ec-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-ec]"); if (!b) return;
+    const u = embCli.find((x) => x.uid === b.closest("tr").dataset.uid); if (!u) return;
+    try {
+      if (b.dataset.ec === "pass") {
+        if (DB.mode === "firebase") { if (await U.ask({ title: "Redefinir senha", text: `Enviar para ${u.email} o link para criar uma senha nova?`, ok: "Enviar e-mail" })) { await DB.sendReset(u.email); toast("E-mail enviado."); } return; }
+        const np = await U.ask({ title: `Nova senha para ${u.name}`, input: { placeholder: "mínimo 6 caracteres" }, ok: "Salvar" });
+        if (np) { await DB.updateUser(u.uid, { password: np }); toast("Senha alterada."); }
+        return;
+      }
+      if (b.dataset.ec === "toggle") { await DB.updateUser(u.uid, { active: u.active === false }); toast(u.active === false ? "Acesso liberado." : "Acesso bloqueado."); }
+      if (b.dataset.ec === "del") {
+        if (!(await U.ask({ title: `Excluir ${u.name}?`, text: "O cliente perde o acesso. Os projetos dele continuam na lista até você excluir.", ok: "Excluir", danger: true }))) return;
+        await DB.deleteUser(u.uid); toast("Cliente excluído.");
+      }
+      await loadEmb();
+    } catch (err) { toast(err.message, "err"); }
+  });
+  // contador de novos pedidos de embalagem na aba, mesmo sem abrir
+  DB.listEmbProjetos(me).then((ps) => { const n = ps.filter((p) => p.status === "solicitado").length; $("#tb-emb").textContent = n || ""; }).catch(() => {});
 })();

@@ -14,7 +14,19 @@
   const CFG = window.CATALOGO_CONFIG || { modo: "local", admins: [] };
   const DAY = 86400000;
   const TEAM = ["seller", "rep"];
-  const ROLE_LABEL = { admin: "Administrador", user: "Loja", seller: "Vendedor", rep: "Representante" };
+  const ROLE_LABEL = { admin: "Administrador", user: "Loja", seller: "Vendedor", rep: "Representante", embalagem: "Cliente de embalagem" };
+  /* Área de embalagem: os anexos são guardados em partes (cada parte cabe num registro do banco) */
+  const EMB_PART = 700000;           // caracteres base64 por parte (~510 KB do arquivo)
+  const EMB_MAX = 20 * 1024 * 1024;  // 20 MB por arquivo
+  const EMB_DIAS = 30;               // arquivos ficam disponíveis por 30 dias depois da conclusão
+  const fileToB64 = (file) => new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1] || "");
+    r.onerror = () => fail(new Error("Não foi possível ler o arquivo " + file.name));
+    r.readAsDataURL(file);
+  });
+  const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const embExpirado = (p) => !!p && p.status === "concluido" && p.concluidoAt && Date.now() - p.concluidoAt > EMB_DIAS * DAY;
 
   function accessStatus(p) {
     if (!p) return "inexistente";
@@ -313,6 +325,44 @@
       const c = this._catBySlug(slug); if (!c || c.uid !== me.uid) throw new Error("Catálogo não encontrado.");
       const all = this._read("cat_ajustes", {}); all[slug] = { ...aj, updatedAt: Date.now() }; this._write("cat_ajustes", all);
     },
+    /* ---------- área de embalagem ---------- */
+    async createEmbCliente({ name, email, password, empresa = "", whatsapp = "" }) {
+      return this._addAccount({ name, email: email.trim().toLowerCase(), role: "embalagem", empresa, whatsapp, expiresAt: null, active: true, createdAt: Date.now(), lastLogin: null }, password);
+    },
+    async listEmbProjetos(me) {
+      const all = Object.entries(this._read("cat_emb", {})).map(([id, p]) => ({ id, ...p }));
+      return me.role === "admin" ? all : all.filter((p) => p.clienteUid === me.uid);
+    },
+    async createEmbProjeto(me, data) {
+      const all = this._read("cat_emb", {}), id = newId("e");
+      all[id] = { ...data, clienteUid: me.uid, cliente: me.name, clienteEmail: me.email, status: "solicitado", arquivos: [], etapas: [{ s: "solicitado", at: Date.now() }], createdAt: Date.now(), updatedAt: Date.now() };
+      this._write("cat_emb", all); return id;
+    },
+    async updateEmbProjeto(id, patch) {
+      const all = this._read("cat_emb", {}); if (!all[id]) throw new Error("Projeto não encontrado.");
+      Object.assign(all[id], patch, { updatedAt: Date.now() }); this._write("cat_emb", all);
+    },
+    async deleteEmbProjeto(id) {
+      const all = this._read("cat_emb", {}); const p = all[id]; if (!p) return;
+      (p.arquivos || []).forEach((a) => this._delPartes(a.id));
+      delete all[id]; this._write("cat_emb", all);
+    },
+    _delPartes(fileId) { const pt = this._read("cat_emb_partes", {}); Object.keys(pt).filter((k) => k.startsWith(fileId + "_")).forEach((k) => delete pt[k]); this._write("cat_emb_partes", pt); },
+    async uploadEmbArquivo(proj, file, por, onProgress) {
+      if (file.size > EMB_MAX) throw new Error(`"${file.name}" tem mais de 20 MB. Envie um link (Google Drive, WeTransfer) no lugar.`);
+      const b64 = await fileToB64(file), id = newId("f"), n = Math.max(1, Math.ceil(b64.length / EMB_PART));
+      const pt = this._read("cat_emb_partes", {});
+      for (let i = 0; i < n; i++) { pt[`${id}_${i}`] = { fileId: id, projeto: proj.id, clienteUid: proj.clienteUid, n: i, d: b64.slice(i * EMB_PART, (i + 1) * EMB_PART) }; if (onProgress) onProgress((i + 1) / n); }
+      this._write("cat_emb_partes", pt);
+      return { id, nome: file.name, tipo: file.type || "application/octet-stream", tamanho: file.size, partes: n, por, at: Date.now() };
+    },
+    async downloadEmbArquivo(a) {
+      const pt = this._read("cat_emb_partes", {});
+      const parts = []; for (let i = 0; i < a.partes; i++) { const x = pt[`${a.id}_${i}`]; if (!x) throw new Error("Arquivo não está mais disponível."); parts.push(x.d); }
+      return parts.join("");
+    },
+    async deleteEmbArquivo(proj, fileId) { this._delPartes(fileId); },
+
     /* representante: um catálogo por fornecedor */
     async listFornecedores(hubSlug) {
       return Object.values(this._catalogs()).filter((c) => c.repSlug === hubSlug).map(stripPublic)
@@ -616,6 +666,57 @@
       const me = await this.current(); if (!me || me.role !== "user") throw new Error("Só a loja pode mudar o fator de preço.");
       await this._cat(slug || me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", descontoMax: Math.min(100, Math.max(0, Number(aj.descontoMax) || 0)), updatedAt: Date.now() });
     },
+    /* ---------- área de embalagem ---------- */
+    async createEmbCliente({ name, email, password, empresa = "", whatsapp = "" }) {
+      email = email.trim().toLowerCase();
+      const uid = await this._newAuth(email, password);
+      const profile = { name, email, role: "embalagem", empresa, whatsapp, expiresAt: null, active: true, createdAt: Date.now(), lastLogin: null };
+      await this._users().doc(uid).set(profile);
+      return { uid, ...profile };
+    },
+    async listEmbProjetos(me) {
+      await this._ready;
+      const col = this.db.collection("emb_projetos");
+      const snap = me.role === "admin" ? await col.limit(500).get() : await col.where("clienteUid", "==", me.uid).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    async createEmbProjeto(me, data) {
+      const ref = await this.db.collection("emb_projetos").add({ ...data, clienteUid: me.uid, cliente: me.name, clienteEmail: me.email, status: "solicitado", arquivos: [], etapas: [{ s: "solicitado", at: Date.now() }], createdAt: Date.now(), updatedAt: Date.now() });
+      return ref.id;
+    },
+    async updateEmbProjeto(id, patch) {
+      try { await this.db.collection("emb_projetos").doc(id).update({ ...patch, updatedAt: Date.now() }); }
+      catch (e) { throw new Error("Não foi possível salvar. Confira se as regras novas do Firestore foram publicadas."); }
+    },
+    async deleteEmbProjeto(id) {
+      const ref = this.db.collection("emb_projetos").doc(id), s = await ref.get();
+      if (s.exists) for (const a of s.data().arquivos || []) await this.deleteEmbArquivo({ id }, a.id).catch(() => {});
+      await ref.delete();
+    },
+    async uploadEmbArquivo(proj, file, por, onProgress) {
+      if (file.size > EMB_MAX) throw new Error(`"${file.name}" tem mais de 20 MB. Envie um link (Google Drive, WeTransfer) no lugar.`);
+      const b64 = await fileToB64(file), id = newId("f"), n = Math.max(1, Math.ceil(b64.length / EMB_PART));
+      const col = this.db.collection("emb_partes");
+      for (let i = 0; i < n; i++) {
+        await col.doc(`${id}_${i}`).set({ fileId: id, projeto: proj.id, clienteUid: proj.clienteUid, n: i, d: b64.slice(i * EMB_PART, (i + 1) * EMB_PART) });
+        if (onProgress) onProgress((i + 1) / n);
+      }
+      return { id, nome: file.name, tipo: file.type || "application/octet-stream", tamanho: file.size, partes: n, por, at: Date.now() };
+    },
+    async downloadEmbArquivo(a) {
+      const col = this.db.collection("emb_partes"), parts = [];
+      for (let i = 0; i < a.partes; i++) {
+        const s = await col.doc(`${a.id}_${i}`).get();
+        if (!s.exists) throw new Error("Arquivo não está mais disponível.");
+        parts.push(s.data().d);
+      }
+      return parts.join("");
+    },
+    async deleteEmbArquivo(proj, fileId) {
+      const snap = await this.db.collection("emb_partes").where("fileId", "==", fileId).get();
+      await Promise.all(snap.docs.map((d) => d.ref.delete()));
+    },
+
     /* representante: um catálogo por fornecedor */
     async listFornecedores(hubSlug) {
       await this._ready;
@@ -716,12 +817,12 @@
   window.DB = {
     async watchPedidos(cb, onError) { await window.DB.init(); return impl.watchPedidos(cb, onError); },
     mode: CFG.modo === "firebase" ? "firebase" : "local",
-    DAY, TEAM, ROLE_LABEL, accessStatus, slugify, hasLegacyPrices,
+    DAY, TEAM, ROLE_LABEL, accessStatus, slugify, hasLegacyPrices, EMB_DIAS, EMB_MAX, embExpirado,
     init() { return (initPromise = initPromise || impl.init()); }
   };
   ["login", "logout", "current", "listUsers", "createUser", "updateUser", "deleteUser",
    "createMember", "listMembers", "updateMember", "deleteMember",
-   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor", "updateQuote"].forEach((fn) => {
+   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor", "updateQuote", "createEmbCliente", "listEmbProjetos", "createEmbProjeto", "updateEmbProjeto", "deleteEmbProjeto", "uploadEmbArquivo", "downloadEmbArquivo", "deleteEmbArquivo"].forEach((fn) => {
     window.DB[fn] = async (...args) => {
       await window.DB.init();
       if (!impl[fn]) throw new Error("Função indisponível neste modo.");

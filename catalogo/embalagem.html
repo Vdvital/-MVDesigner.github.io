@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
+<title>Embalagens | MV Designer</title>
+<link rel="stylesheet" href="css/app.css?v=202612051200">
+</head>
+<body class="emb-body">
+
+<!-- LOGIN -->
+<main class="login enter emb-login" id="emb-login" hidden>
+  <section class="login-art emb-art" aria-hidden="true">
+    <a class="brand" href="index.html">mv<span>embalagens</span></a>
+    <h1><span class="ln">Sua embalagem,</span><span class="ln">do pedido</span><span class="ln">à produção.</span></h1>
+    <p style="max-width:380px;margin:0;font-weight:600">Envie os arquivos, acompanhe cada etapa e baixe as artes finais em um só lugar.</p>
+  </section>
+  <section class="login-form">
+    <a class="emb-back" href="index.html">← Voltar ao catálogo</a>
+    <form id="emb-form" novalidate>
+      <h2>📦 Área de Embalagem</h2>
+      <p>Entre com o login e a senha que você recebeu.</p>
+      <div id="emb-msg" class="alert" role="alert" hidden></div>
+      <div class="field"><label for="emb-email">E-mail</label><input id="emb-email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="emb-pass">Senha</label><input id="emb-pass" type="password" autocomplete="current-password" required data-toggle-pass></div>
+      <button type="button" class="link-btn" id="emb-forgot">Esqueci minha senha</button>
+      <button class="btn primary" style="width:100%;margin-top:6px" id="emb-submit">Entrar</button>
+      <a class="signup-cta" id="emb-contato" target="_blank" rel="noopener"><span>Ainda não tem acesso?</span><b>Fale com a gente no WhatsApp →</b></a>
+    </form>
+  </section>
+</main>
+
+<!-- ÁREA DO CLIENTE -->
+<div id="emb-app" hidden>
+  <header class="topbar">
+    <a class="brand" href="embalagem.html">mv<span>embalagens</span></a>
+    <div class="who"><span class="email" id="emb-me"></span><button class="btn sm ghost" id="emb-logout">Sair</button></div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <div><h1 id="emb-hello">Olá!</h1><p>Acompanhe os seus projetos de embalagem e envie os arquivos para produção.</p></div>
+      <button type="button" class="btn primary" id="emb-novo">+ Novo pedido de embalagem</button>
+    </div>
+    <div class="emb-list" id="emb-list"><p class="hint">Carregando…</p></div>
+  </main>
+</div>
+
+<!-- Novo pedido -->
+<dialog id="dlg-emb" class="dlg-new" aria-labelledby="emb-new-title">
+  <form method="dialog" id="emb-new-form">
+    <div class="dlg-new-head"><div><h2 id="emb-new-title">Novo pedido de embalagem</h2><p class="hint">Conte o que você precisa e envie os arquivos. A gente responde por aqui e pelo WhatsApp.</p></div>
+      <button type="button" class="btn sm ghost" id="emb-new-close" aria-label="Fechar">✕</button></div>
+    <div class="field"><label for="emb-t">Nome do projeto</label><input id="emb-t" maxlength="80" required placeholder="Ex.: Caixa da garrafa térmica 1L"></div>
+    <div class="field"><label for="emb-q">Quantidade / tamanho (opcional)</label><input id="emb-q" maxlength="80" placeholder="Ex.: 5.000 caixas · 10 × 10 × 28 cm"></div>
+    <div class="field"><label for="emb-o">Observação</label><textarea id="emb-o" rows="4" maxlength="1500" required placeholder="Explique o que você quer: cores, textos, referências, prazo…"></textarea></div>
+    <div class="field">
+      <label>Arquivos da embalagem</label>
+      <label class="emb-drop" for="emb-files" id="emb-drop"><b>Clique ou arraste os arquivos aqui</b><small>PDF, AI, CDR, PSD, PNG, JPG ou ZIP · até 20 MB cada</small></label>
+      <input type="file" id="emb-files" multiple hidden>
+      <ul class="emb-files" id="emb-files-list"></ul>
+    </div>
+    <div class="field"><label for="emb-l">Link de arquivos grandes (opcional)</label><input id="emb-l" type="url" placeholder="Google Drive, WeTransfer… (para arquivos acima de 20 MB)"></div>
+    <p class="hint" id="emb-prog" hidden></p>
+    <div class="dialog-actions"><button type="button" class="btn ghost" id="emb-new-cancel">Cancelar</button><button type="submit" class="btn primary" id="emb-send">Enviar pedido</button></div>
+  </form>
+</dialog>
+
+<script src="config.js?v=202612051200"></script>
+<script src="js/db.js?v=202612051200"></script>
+<script src="js/common.js?v=202612051200"></script>
+<script src="js/embalagem.js?v=202612051200"></script>
+</body>
+</html>
