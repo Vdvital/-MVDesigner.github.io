@@ -2,29 +2,47 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
-<title>Embalagens | MV Designer</title>
-<link rel="stylesheet" href="css/app.css?v=202612051200">
+<title>Pedidos de Designer | MV Designer</title>
+<link rel="stylesheet" href="css/app.css?v=202612061200">
 </head>
 <body class="emb-body">
 
-<!-- LOGIN -->
+<!-- ENTRAR / CRIAR CONTA -->
 <main class="login enter emb-login" id="emb-login" hidden>
   <section class="login-art emb-art" aria-hidden="true">
-    <a class="brand" href="index.html">mv<span>embalagens</span></a>
-    <h1><span class="ln">Sua embalagem,</span><span class="ln">do pedido</span><span class="ln">à produção.</span></h1>
-    <p style="max-width:380px;margin:0;font-weight:600">Envie os arquivos, acompanhe cada etapa e baixe as artes finais em um só lugar.</p>
+    <a class="brand" href="index.html">mv<span>pedidos de designer</span></a>
+    <h1><span class="ln">Embalagem,</span><span class="ln">vídeo, anúncio</span><span class="ln">e muito mais.</span></h1>
+    <p style="max-width:380px;margin:0;font-weight:600">Faça o pedido, envie os arquivos, acompanhe cada etapa e baixe o resultado em um só lugar. O cadastro é grátis.</p>
   </section>
   <section class="login-form">
     <a class="emb-back" href="index.html">← Voltar ao catálogo</a>
+    <div class="who-tabs" role="tablist" aria-label="Entrar ou criar conta">
+      <button type="button" role="tab" data-modo="entrar" aria-selected="true">Entrar</button>
+      <button type="button" role="tab" data-modo="criar" aria-selected="false">Criar conta grátis</button>
+    </div>
+
     <form id="emb-form" novalidate>
-      <h2>📦 Área de Embalagem</h2>
-      <p>Entre com o login e a senha que você recebeu.</p>
+      <h2>🎨 Pedidos de Designer</h2>
+      <p>Entre para fazer e acompanhar os seus pedidos.</p>
       <div id="emb-msg" class="alert" role="alert" hidden></div>
       <div class="field"><label for="emb-email">E-mail</label><input id="emb-email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="emb-pass">Senha</label><input id="emb-pass" type="password" autocomplete="current-password" required data-toggle-pass></div>
       <button type="button" class="link-btn" id="emb-forgot">Esqueci minha senha</button>
       <button class="btn primary" style="width:100%;margin-top:6px" id="emb-submit">Entrar</button>
-      <a class="signup-cta" id="emb-contato" target="_blank" rel="noopener"><span>Ainda não tem acesso?</span><b>Fale com a gente no WhatsApp →</b></a>
+      <button type="button" class="signup-cta" data-ir="criar"><span>Ainda não tem conta?</span><b>Crie grátis em 1 minuto →</b></button>
+    </form>
+
+    <form id="emb-signup" novalidate hidden>
+      <h2>Criar conta grátis</h2>
+      <p>Sem custo. Depois é só fazer o seu pedido.</p>
+      <div id="su-msg" class="alert" role="alert" hidden></div>
+      <div class="field"><label for="su-name">Seu nome</label><input id="su-name" maxlength="80" required autocomplete="name"></div>
+      <div class="field"><label for="su-emp">Empresa (opcional)</label><input id="su-emp" maxlength="80" autocomplete="organization"></div>
+      <div class="field"><label for="su-wa">WhatsApp</label><input id="su-wa" type="tel" inputmode="tel" maxlength="15" required placeholder="(11) 99999-9999" autocomplete="tel"></div>
+      <div class="field"><label for="su-email">E-mail (será o seu login)</label><input id="su-email" type="email" required autocomplete="email"></div>
+      <div class="field"><label for="su-pass">Crie uma senha</label><input id="su-pass" type="password" minlength="6" required autocomplete="new-password" data-toggle-pass placeholder="mínimo 6 caracteres"></div>
+      <button class="btn primary" style="width:100%;margin-top:6px" id="su-submit">Criar minha conta</button>
+      <button type="button" class="signup-cta" data-ir="entrar"><span>Já tem conta?</span><b>Entrar →</b></button>
     </form>
   </section>
 </main>
@@ -32,14 +50,16 @@
 <!-- ÁREA DO CLIENTE -->
 <div id="emb-app" hidden>
   <header class="topbar">
-    <a class="brand" href="embalagem.html">mv<span>embalagens</span></a>
+    <a class="brand" href="embalagem.html">mv<span>pedidos de designer</span></a>
     <div class="who"><span class="email" id="emb-me"></span><button class="btn sm ghost" id="emb-logout">Sair</button></div>
   </header>
   <main class="wrap">
     <div class="page-head">
-      <div><h1 id="emb-hello">Olá!</h1><p>Acompanhe os seus projetos de embalagem e envie os arquivos para produção.</p></div>
-      <button type="button" class="btn primary" id="emb-novo">+ Novo pedido de embalagem</button>
+      <div><h1 id="emb-hello">Olá!</h1><p>Faça pedidos de embalagem, vídeo, anúncio e mais, e acompanhe cada etapa.</p></div>
+      <button type="button" class="btn primary" id="emb-novo">+ Novo pedido</button>
     </div>
+    <section class="emb-sum" id="emb-sum" aria-label="Resumo dos seus pedidos" hidden></section>
+    <div class="st-chips" id="emb-filtro" role="radiogroup" aria-label="Filtrar pedidos" hidden></div>
     <div class="emb-list" id="emb-list"><p class="hint">Carregando…</p></div>
   </main>
 </div>
@@ -47,14 +67,17 @@
 <!-- Novo pedido -->
 <dialog id="dlg-emb" class="dlg-new" aria-labelledby="emb-new-title">
   <form method="dialog" id="emb-new-form">
-    <div class="dlg-new-head"><div><h2 id="emb-new-title">Novo pedido de embalagem</h2><p class="hint">Conte o que você precisa e envie os arquivos. A gente responde por aqui e pelo WhatsApp.</p></div>
+    <div class="dlg-new-head"><div><h2 id="emb-new-title">Novo pedido</h2><p class="hint">Escolha o que você precisa, conte os detalhes e envie os arquivos.</p></div>
       <button type="button" class="btn sm ghost" id="emb-new-close" aria-label="Fechar">✕</button></div>
-    <div class="field"><label for="emb-t">Nome do projeto</label><input id="emb-t" maxlength="80" required placeholder="Ex.: Caixa da garrafa térmica 1L"></div>
-    <div class="field"><label for="emb-q">Quantidade / tamanho (opcional)</label><input id="emb-q" maxlength="80" placeholder="Ex.: 5.000 caixas · 10 × 10 × 28 cm"></div>
-    <div class="field"><label for="emb-o">Observação</label><textarea id="emb-o" rows="4" maxlength="1500" required placeholder="Explique o que você quer: cores, textos, referências, prazo…"></textarea></div>
+    <label>O que você quer?</label>
+    <div class="tipo-grid" id="emb-tipo" role="radiogroup" aria-label="Tipo de pedido"></div>
+    <div class="field" style="margin-top:14px"><label for="emb-t">Nome do pedido</label><input id="emb-t" maxlength="80" required></div>
+    <div class="field"><label for="emb-q" id="emb-q-label">Detalhes (opcional)</label><input id="emb-q" maxlength="100"></div>
+    <div class="field"><label for="emb-prazo">Para quando você precisa? (opcional)</label><input id="emb-prazo" type="date"></div>
+    <div class="field"><label for="emb-o">Observação</label><textarea id="emb-o" rows="4" maxlength="1500" required placeholder="Explique o que você quer: cores, textos, referências, público…"></textarea></div>
     <div class="field">
-      <label>Arquivos da embalagem</label>
-      <label class="emb-drop" for="emb-files" id="emb-drop"><b>Clique ou arraste os arquivos aqui</b><small>PDF, AI, CDR, PSD, PNG, JPG ou ZIP · até 20 MB cada</small></label>
+      <label>Arquivos (opcional)</label>
+      <label class="emb-drop" for="emb-files" id="emb-drop"><b>Clique ou arraste os arquivos aqui</b><small id="emb-drop-hint">PDF, AI, CDR, PSD, PNG, JPG, MP4 ou ZIP · até 20 MB cada</small></label>
       <input type="file" id="emb-files" multiple hidden>
       <ul class="emb-files" id="emb-files-list"></ul>
     </div>
@@ -64,9 +87,9 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612051200"></script>
-<script src="js/db.js?v=202612051200"></script>
-<script src="js/common.js?v=202612051200"></script>
-<script src="js/embalagem.js?v=202612051200"></script>
+<script src="config.js?v=202612061200"></script>
+<script src="js/db.js?v=202612061200"></script>
+<script src="js/common.js?v=202612061200"></script>
+<script src="js/embalagem.js?v=202612061200"></script>
 </body>
 </html>

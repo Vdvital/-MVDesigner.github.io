@@ -259,6 +259,17 @@
     ["solicitado", "Pedido recebido"], ["analise", "Em análise"], ["criacao", "Em criação"], ["aprovacao", "Aguardando sua aprovação"],
     ["ajustes", "Em ajustes"], ["aprovado", "Arte aprovada"], ["producao", "Em produção"], ["enviado", "Pronto / enviado"], ["concluido", "Concluído"]
   ];
+  /* tipos de pedido de designer: [chave, nome, ícone, rótulo do campo de detalhes, exemplo] */
+  U.DESIGN_TIPOS = [
+    ["embalagem", "Embalagem", "📦", "Quantidade / tamanho", "Ex.: 5.000 caixas · 10 × 10 × 28 cm"],
+    ["video", "Vídeo", "🎬", "Duração / formato", "Ex.: 30 segundos · Reels vertical 9:16"],
+    ["anuncio", "Anúncio", "📣", "Onde vai ser publicado / tamanho", "Ex.: Instagram e Facebook · 1080 × 1080"],
+    ["redes", "Posts para redes sociais", "📱", "Quantos posts / quais redes", "Ex.: 12 posts por mês · Instagram"],
+    ["logo", "Logo / identidade visual", "✨", "O que precisa", "Ex.: logo + cartão de visita"],
+    ["catalogo", "Catálogo / revista", "📖", "Quantas páginas / produtos", "Ex.: 40 páginas · 200 produtos"],
+    ["outro", "Outro", "🧩", "Detalhes", "Conte o que você precisa"]
+  ];
+  U.designTipo = (k) => U.DESIGN_TIPOS.find((t) => t[0] === k) || U.DESIGN_TIPOS[0];
   U.embStLabel = (k) => k === "cancelado" ? "Cancelado" : (U.EMB_ST.find((x) => x[0] === k) || U.EMB_ST[0])[1];
   U.embStIndex = (k) => Math.max(0, U.EMB_ST.findIndex((x) => x[0] === k));
   U.fmtBytes = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

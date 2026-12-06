@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Administração | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612051200">
+<link rel="stylesheet" href="css/app.css?v=202612061200">
 </head>
 <body>
 <header class="topbar">
@@ -23,7 +23,7 @@
     <button role="tab" data-tab="pedidos" aria-selected="false">Pedidos <span class="count hot" id="tb-ped"></span></button>
     <button role="tab" data-tab="lojas" aria-selected="false">Lojas <span class="count" id="tb-lojas"></span></button>
     <button role="tab" data-tab="acessos" aria-selected="false">Acessos <span class="count live" id="tb-online"></span></button>
-    <button role="tab" data-tab="embalagens" aria-selected="false">📦 Embalagens <span class="count hot" id="tb-emb"></span></button>
+    <button role="tab" data-tab="embalagens" aria-selected="false">🎨 Pedidos de Designer <span class="count hot" id="tb-emb"></span></button>
   </nav>
 
   <!-- INÍCIO -->
@@ -142,11 +142,12 @@
   <div class="tab-panel" data-panel="embalagens" hidden>
     <section class="card" aria-labelledby="ep-title">
       <div class="min-head">
-        <div><h2 id="ep-title">Projetos de embalagem</h2><p class="sub">Pedidos dos clientes da Área de Embalagem. Mude a situação da produção, deixe um recado e anexe as artes. Os arquivos ficam 30 dias depois da conclusão.</p></div>
+        <div><h2 id="ep-title">Pedidos de Designer</h2><p class="sub">Embalagem, vídeo, anúncio e outros pedidos dos clientes. Mude a situação, deixe um recado e anexe os arquivos. Os arquivos ficam 30 dias depois da conclusão.</p></div>
         <a class="btn sm" href="embalagem.html" target="_blank" rel="noopener">Ver a área do cliente ↗</a>
       </div>
       <div class="toolbar">
         <input id="ep-search" type="search" placeholder="Buscar por cliente ou projeto" aria-label="Buscar projeto">
+        <select id="ep-tipo" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select>
         <select id="ep-filter" aria-label="Filtrar por situação"><option value="abertos">Em andamento</option><option value="solicitado">Novos pedidos</option><option value="concluido">Concluídos</option><option value="">Todos</option></select>
       </div>
       <div class="ep-list" id="ep-list"><p class="hint">Carregando…</p></div>
@@ -154,7 +155,7 @@
 
     <section class="card" style="margin-top:18px" aria-labelledby="ec-title">
       <div class="min-head">
-        <div><h2 id="ec-title">Clientes de embalagem</h2><p class="sub">Só quem você cadastrar aqui entra na Área de Embalagem.</p></div>
+        <div><h2 id="ec-title">Clientes de Pedidos de Designer</h2><p class="sub">O cadastro é grátis: o cliente pode se cadastrar sozinho na página, ou você cria o acesso aqui.</p></div>
         <button type="button" class="btn sm primary" id="ec-new">+ Novo cliente</button>
       </div>
       <div class="table-wrap"><table>
@@ -235,8 +236,8 @@
 <!-- Novo cliente de embalagem -->
 <dialog id="dlg-ec" aria-labelledby="ec-dlg-title">
   <form method="dialog" id="ec-form">
-    <h2 id="ec-dlg-title">Novo cliente de embalagem</h2>
-    <p class="hint" style="margin:-8px 0 14px">Ele entra pela opção "📦 Embalagem" no topo do login.</p>
+    <h2 id="ec-dlg-title">Novo cliente</h2>
+    <p class="hint" style="margin:-8px 0 14px">Ele entra pela opção "🎨 Pedidos de Designer" no topo do login.</p>
     <div class="field"><label for="ec-name">Nome</label><input id="ec-name" maxlength="80" required></div>
     <div class="field"><label for="ec-emp">Empresa (opcional)</label><input id="ec-emp" maxlength="80"></div>
     <div class="field"><label for="ec-email">E-mail de login</label><input id="ec-email" type="email" required></div>
@@ -300,10 +301,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=202612051200"></script>
-<script src="js/db.js?v=202612051200"></script>
-<script src="js/common.js?v=202612051200"></script>
-<script src="js/pix.js?v=202612051200"></script>
-<script src="js/admin.js?v=202612051200"></script>
+<script src="config.js?v=202612061200"></script>
+<script src="js/db.js?v=202612061200"></script>
+<script src="js/common.js?v=202612061200"></script>
+<script src="js/pix.js?v=202612061200"></script>
+<script src="js/admin.js?v=202612061200"></script>
 </body>
 </html>

@@ -435,3 +435,21 @@ O login tem, no topo, a opção **📦 Embalagem**, que leva para `embalagem.htm
 **Como os arquivos são guardados:** em partes de cerca de 510 KB na coleção `emb_partes`, sem precisar do Firebase Storage. O projeto fica em `emb_projetos`.
 
 > Requer publicar o `firestore.rules` atualizado, que traz as coleções `emb_projetos` e `emb_partes`.
+
+### Atualização: "Pedidos de Designer"
+
+A Área de Embalagem agora se chama **Pedidos de Designer**. A página continua em `embalagem.html`.
+
+**Tipos de pedido:** Embalagem, **Vídeo**, **Anúncio**, Posts para redes sociais, Logo/identidade visual, Catálogo/revista e Outro. Cada tipo tem um campo de detalhes próprio (por exemplo, duração e formato do vídeo). O pedido também tem prazo opcional (`tipo`, `prazo`).
+
+**Cadastro grátis:** o cliente cria a conta sozinho na aba **Criar conta grátis** (`DB.signupDesign`, `origem: "cadastro"`). As regras permitem criar só a própria conta, e só como `role: "embalagem"`.
+
+**Acompanhamento:**
+- resumo no topo: em andamento, aguardando você e concluídos;
+- filtros;
+- barra de andamento por pedido ("Etapa 3 de 9 · 25%"), com a data da última atualização;
+- linha do tempo das etapas.
+
+**Admin:** filtro por tipo, etiqueta do tipo em cada pedido, prazo em destaque e etiqueta "cadastro grátis" nos clientes.
+
+> Requer publicar o `firestore.rules` atualizado, por causa do cadastro grátis.
