@@ -32,6 +32,13 @@ service cloud.firestore {
 
       allow create: if isAdmin()
         || (request.auth.uid == uid && bootstrapAdmin() && request.resource.data.role == 'admin')
+        // cadastro grátis em "Pedidos de Designer": só a própria conta, só como cliente de designer
+        || (request.auth.uid == uid
+            && request.resource.data.role == 'embalagem'
+            && request.resource.data.active == true
+            && request.resource.data.expiresAt == null
+            && request.resource.data.email == request.auth.token.email
+            && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'empresa', 'whatsapp', 'expiresAt', 'active', 'origem', 'createdAt', 'lastLogin']))
         // a loja cria contas de vendedor/representante só para o próprio catálogo
         || (isStoreOwner()
             && request.resource.data.role in ['seller', 'rep']

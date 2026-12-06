@@ -326,6 +326,12 @@
       const all = this._read("cat_ajustes", {}); all[slug] = { ...aj, updatedAt: Date.now() }; this._write("cat_ajustes", all);
     },
     /* ---------- área de embalagem ---------- */
+    /** Cadastro grátis feito pelo próprio cliente na página de Pedidos de Designer (já entra logado). */
+    async signupDesign({ name, email, password, empresa = "", whatsapp = "" }) {
+      const p = await this._addAccount({ name, email: email.trim().toLowerCase(), role: "embalagem", empresa, whatsapp, expiresAt: null, active: true, origem: "cadastro", createdAt: Date.now(), lastLogin: Date.now() }, password);
+      sessionStorage.setItem("cat_session", p.uid);
+      return p;
+    },
     async createEmbCliente({ name, email, password, empresa = "", whatsapp = "" }) {
       return this._addAccount({ name, email: email.trim().toLowerCase(), role: "embalagem", empresa, whatsapp, expiresAt: null, active: true, createdAt: Date.now(), lastLogin: null }, password);
     },
@@ -667,6 +673,17 @@
       await this._cat(slug || me.slug).collection("private").doc("ajustes").set({ fator: Number(aj.fator) || 1, arred: aj.arred || "centavo", descontoMax: Math.min(100, Math.max(0, Number(aj.descontoMax) || 0)), updatedAt: Date.now() });
     },
     /* ---------- área de embalagem ---------- */
+    /** Cadastro grátis feito pelo próprio cliente na página de Pedidos de Designer (já entra logado). */
+    async signupDesign({ name, email, password, empresa = "", whatsapp = "" }) {
+      await this._ready;
+      email = email.trim().toLowerCase();
+      let cred;
+      try { cred = await this.auth.createUserWithEmailAndPassword(email, password); } catch (e) { throw authError(e); }
+      const profile = { name, email, role: "embalagem", empresa, whatsapp, expiresAt: null, active: true, origem: "cadastro", createdAt: Date.now(), lastLogin: Date.now() };
+      try { await this._users().doc(cred.user.uid).set(profile); }
+      catch (e) { await cred.user.delete().catch(() => {}); throw new Error("Não foi possível criar a conta agora. Tente de novo em instantes."); }
+      return { uid: cred.user.uid, ...profile };
+    },
     async createEmbCliente({ name, email, password, empresa = "", whatsapp = "" }) {
       email = email.trim().toLowerCase();
       const uid = await this._newAuth(email, password);
@@ -822,7 +839,7 @@
   };
   ["login", "logout", "current", "listUsers", "createUser", "updateUser", "deleteUser",
    "createMember", "listMembers", "updateMember", "deleteMember",
-   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor", "updateQuote", "createEmbCliente", "listEmbProjetos", "createEmbProjeto", "updateEmbProjeto", "deleteEmbProjeto", "uploadEmbArquivo", "downloadEmbArquivo", "deleteEmbArquivo"].forEach((fn) => {
+   "setMyWhatsapp", "saveQuote", "getQuote", "listQuotes", "track", "getStats", "createPedido", "pedidoPago", "listPedidos", "updatePedido", "deletePedido", "getMyCatalog", "saveMyCatalog", "getCatalogBySlug", "getPrices", "listCatalogStats", "sendReset", "seen", "listAcessos", "listAllStats", "getAviso", "saveAviso", "getAjustes", "saveAjustes", "savePedidoCliente", "listFornecedores", "createFornecedor", "deleteFornecedor", "updateQuote", "signupDesign", "createEmbCliente", "listEmbProjetos", "createEmbProjeto", "updateEmbProjeto", "deleteEmbProjeto", "uploadEmbArquivo", "downloadEmbArquivo", "deleteEmbArquivo"].forEach((fn) => {
     window.DB[fn] = async (...args) => {
       await window.DB.init();
       if (!impl[fn]) throw new Error("Função indisponível neste modo.");

@@ -654,10 +654,10 @@
     }
   }
   function renderEmb() {
-    const f = $("#ep-filter").value, q = $("#ep-search").value.trim().toLowerCase();
+    const f = $("#ep-filter").value, q = $("#ep-search").value.trim().toLowerCase(), tp = $("#ep-tipo").value;
     const novos = embProj.filter((p) => p.status === "solicitado").length;
     $("#tb-emb").textContent = novos || "";
-    const list = embProj.filter((p) => (!f ? true : f === "abertos" ? embAbertos(p) : p.status === f) && (!q || [p.cliente, p.titulo, p.clienteEmail].some((v) => String(v || "").toLowerCase().includes(q))));
+    const list = embProj.filter((p) => (!tp || (p.tipo || "embalagem") === tp) && (!f ? true : f === "abertos" ? embAbertos(p) : p.status === f) && (!q || [p.cliente, p.titulo, p.clienteEmail].some((v) => String(v || "").toLowerCase().includes(q))));
     $("#ep-list").innerHTML = list.length ? list.map((p) => {
       const ate = U.embDisponivelAte(p), exp = DB.embExpirado(p);
       const deles = (p.arquivos || []).filter((a) => a.por === "cliente"), meus = (p.arquivos || []).filter((a) => a.por !== "cliente");
@@ -666,7 +666,7 @@
       const cli = embCli.find((u) => u.uid === p.clienteUid) || {};
       const phone = String(cli.whatsapp || "").replace(/\D/g, "");
       return `<article class="ep-card ${p.status === "solicitado" ? "is-new" : ""}" data-id="${esc(p.id)}">
-        <header class="emb-head"><div><h3>${esc(p.titulo)}</h3><small>${esc(p.cliente || "")}${cli.empresa ? ` · ${esc(cli.empresa)}` : ""} · pedido em ${U.date(p.createdAt)}${p.quantidade ? ` · ${esc(p.quantidade)}` : ""}</small></div>
+        <header class="emb-head"><div><span class="tipo-chip"><span aria-hidden="true">${U.designTipo(p.tipo)[2]}</span>${esc(U.designTipo(p.tipo)[1])}</span><h3>${esc(p.titulo)}</h3><small>${esc(p.cliente || "")}${cli.empresa ? ` · ${esc(cli.empresa)}` : ""} · pedido em ${U.date(p.createdAt)}${p.quantidade ? ` · ${esc(p.quantidade)}` : ""}${p.prazo ? ` · <b>para ${U.date(new Date(p.prazo + "T12:00").getTime())}</b>` : ""}</small></div>
           <span class="emb-st ${p.status === "concluido" ? "done" : p.status === "cancelado" ? "cancel" : p.status === "solicitado" ? "attn" : ""}">${esc(U.embStLabel(p.status))}</span></header>
         ${ate ? `<p class="hint">${exp ? "Arquivos expirados (30 dias após a conclusão)." : `Arquivos disponíveis para o cliente até <b>${U.date(ate)}</b>.`}</p>` : ""}
         <div class="emb-cols">
@@ -679,7 +679,7 @@
             <div class="ep-status"><select data-est aria-label="Situação">${[...U.EMB_ST, ["cancelado", "Cancelado"]].map(([k, l]) => `<option value="${k}" ${k === p.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
             <textarea data-enota rows="2" maxlength="600" placeholder="Recado para o cliente (opcional). Ex.: a arte está pronta para aprovação."></textarea>
             <div class="ep-act"><button type="button" class="btn sm primary" data-esave>Atualizar situação</button>
-              ${phone ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/55${phone}?text=${encodeURIComponent(`Olá, ${String(p.cliente || "").split(" ")[0]}! Seu projeto "${p.titulo}" foi atualizado: ${U.embStLabel(p.status)}. Veja na Área de Embalagem: ${new URL("embalagem.html", location.href).href}`)}">Avisar no WhatsApp</a>` : ""}
+              ${phone ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/55${phone}?text=${encodeURIComponent(`Olá, ${String(p.cliente || "").split(" ")[0]}! Seu pedido "${p.titulo}" foi atualizado: ${U.embStLabel(p.status)}. Veja em Pedidos de Designer: ${new URL("embalagem.html", location.href).href}`)}">Avisar no WhatsApp</a>` : ""}
               <button type="button" class="btn sm ghost danger" data-edel>Excluir projeto</button></div>
             <h4>Conversa</h4>
             <ul class="emb-chat-list">${conversa.length ? conversa.map((m) => `<li class="${m.de === "admin" ? "me" : "them"}"><b>${m.de === "admin" ? "Você" : esc(p.cliente || "Cliente")}</b>${m.st ? ` <small>· ${esc(U.embStLabel(m.st))}</small>` : ""}<p>${esc(m.t)}</p><small>${U.dateTime(m.at)}</small></li>`).join("") : `<li class="muted">Sem mensagens.</li>`}</ul>
@@ -687,19 +687,19 @@
           </section>
         </div>
       </article>`;
-    }).join("") : `<p class="hint">${embProj.length ? "Nenhum projeto com esse filtro." : "Nenhum pedido de embalagem ainda. Cadastre um cliente abaixo e envie o acesso para ele."}</p>`;
+    }).join("") : `<p class="hint">${embProj.length ? "Nenhum projeto com esse filtro." : "Nenhum pedido ainda. Os clientes se cadastram grátis em Pedidos de Designer, ou você cria o acesso abaixo."}</p>`;
   }
   function renderEmbCli() {
     $("#ec-list").innerHTML = embCli.length ? embCli.map((u) => {
       const n = embProj.filter((p) => p.clienteUid === u.uid).length, phone = String(u.whatsapp || "").replace(/\D/g, "");
-      const texto = `Olá, ${String(u.name || "").split(" ")[0]}! Seu acesso à Área de Embalagem da MV Designer:\n${new URL("embalagem.html", location.href).href}\nLogin: ${u.email}`;
-      return `<tr data-uid="${esc(u.uid)}"><td><b>${esc(u.name)}</b>${u.active === false ? ` <span class="pill bloqueado">Bloqueado</span>` : ""}<div class="muted">${esc(u.empresa || "")}</div></td>
+      const texto = `Olá, ${String(u.name || "").split(" ")[0]}! Seu acesso a Pedidos de Designer da MV Designer:\n${new URL("embalagem.html", location.href).href}\nLogin: ${u.email}`;
+      return `<tr data-uid="${esc(u.uid)}"><td><b>${esc(u.name)}</b>${u.active === false ? ` <span class="pill bloqueado">Bloqueado</span>` : ""}${u.origem === "cadastro" ? ` <span class="tag-type">cadastro grátis</span>` : ""}<div class="muted">${esc(u.empresa || "")}${u.createdAt ? ` · desde ${U.date(u.createdAt)}` : ""}</div></td>
         <td>${esc(u.email)}<div class="muted">${esc(u.whatsapp || "")}</div></td><td>${n}</td>
         <td class="actions">${phone ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/55${phone}?text=${encodeURIComponent(texto)}">Enviar acesso</a>` : ""}
           <button type="button" class="btn sm" data-ec="pass">Senha</button>
           <button type="button" class="btn sm" data-ec="toggle">${u.active === false ? "Desbloquear" : "Bloquear"}</button>
           <button type="button" class="btn sm ghost danger" data-ec="del">Excluir</button></td></tr>`;
-    }).join("") : `<tr><td colspan="4" class="empty">Nenhum cliente de embalagem ainda.</td></tr>`;
+    }).join("") : `<tr><td colspan="4" class="empty">Nenhum cliente ainda.</td></tr>`;
   }
   /** Redesenha a lista sem perder a situação e o recado que ainda não foram salvos. */
   function renderEmbKeep() {
@@ -707,7 +707,8 @@
     renderEmb();
     keep.forEach(([id, st, nota]) => { const c = $(`#ep-list [data-id="${CSS.escape(id)}"]`); if (!c) return; if (st && c.querySelector("[data-est]")) c.querySelector("[data-est]").value = st; if (nota && c.querySelector("[data-enota]")) c.querySelector("[data-enota]").value = nota; });
   }
-  ["#ep-filter", "#ep-search"].forEach((s) => $(s).addEventListener("input", renderEmb));
+  $("#ep-tipo").innerHTML = `<option value="">Todos os tipos</option>` + U.DESIGN_TIPOS.map(([k, l, ic]) => `<option value="${k}">${ic} ${l}</option>`).join("");
+  ["#ep-filter", "#ep-search", "#ep-tipo"].forEach((s) => $(s).addEventListener("input", renderEmb));
   const projOf = (el) => embProj.find((p) => p.id === el.closest("[data-id]").dataset.id);
   $("#ep-list").addEventListener("click", async (e) => {
     const dl = e.target.closest("[data-edl]");
