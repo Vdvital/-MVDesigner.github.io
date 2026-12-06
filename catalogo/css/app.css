@@ -1061,3 +1061,8 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 @media(max-width:760px){.emb-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.emb-sum div{padding:10px}.emb-sum b{font-size:22px}.tipo-mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* troca Entrar / Criar conta sem esperar a animação de entrada */
 .emb-login form>*{animation-delay:0s!important;animation-duration:.3s!important}
+
+.emb-top[hidden]{display:none}
+.state-page{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.state-page h1{margin:0 0 8px}
+.state-page p{color:var(--muted);margin:0 0 18px}

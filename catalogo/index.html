@@ -4,7 +4,7 @@
 <script>try{if(sessionStorage.getItem("cat_transition"))document.documentElement.classList.add("tr-pending")}catch(e){}</script><style>html.tr-pending body{opacity:0;animation:tr-safe 0s 2.5s forwards}@keyframes tr-safe{to{opacity:1}}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
 <title>Entrar | Catálogo Online</title>
-<link rel="stylesheet" href="css/app.css?v=202612061200">
+<link rel="stylesheet" href="css/app.css?v=202612061500">
 </head>
 <body>
 <main class="login enter">
@@ -18,7 +18,7 @@
     <p data-for="rep" hidden style="max-width:380px;margin:0;font-weight:600">Um catálogo para cada fornecedor, orçamento em PDF e a sua vitrine com todos eles.</p>
   </section>
   <section class="login-form">
-    <a class="emb-top" href="embalagem.html"><span class="emb-top-ic" aria-hidden="true">🎨</span><span><b>Pedidos de Designer</b><small>Embalagem, vídeo, anúncio e mais · cadastro grátis</small></span><span aria-hidden="true">→</span></a>
+    <a class="emb-top" href="embalagem.html" id="emb-top" hidden><span class="emb-top-ic" aria-hidden="true">🎨</span><span><b>Pedidos de Designer</b><small>Embalagem, vídeo, anúncio e mais · cadastro grátis</small></span><span aria-hidden="true">→</span></a>
     <div class="who-tabs anim" role="tablist" aria-label="Tipo de acesso">
       <span class="who-pill" aria-hidden="true"></span>
       <button type="button" role="tab" data-who="lojas" aria-selected="true">Importadora</button>
@@ -45,9 +45,13 @@
     </form>
   </section>
 </main>
-<script src="config.js?v=202612061200"></script>
-<script src="js/db.js?v=202612061200"></script>
-<script src="js/common.js?v=202612061200"></script>
+<script src="config.js?v=202612061500"></script>
+<script src="js/db.js?v=202612061500"></script>
+<script src="js/common.js?v=202612061500"></script>
+<script>
+/* Pedidos de Designer: só aparece quando estiver ligado no config.js */
+if (window.CATALOGO_CONFIG && CATALOGO_CONFIG.pedidosDesigner) document.getElementById("emb-top").hidden = false;
+</script>
 <script>
 /* abas: Lojas / Para representantes */
 (function () {
