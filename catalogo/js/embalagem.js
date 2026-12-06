@@ -4,6 +4,10 @@
 
   let me = null;
   try { me = await DB.current(); } catch { me = null; }
+  if (!(window.CATALOGO_CONFIG && CATALOGO_CONFIG.pedidosDesigner) && !(me && me.role === "admin")) {
+    document.body.innerHTML = `<main class="state-page"><div><h1>Pedidos de Designer</h1><p>Esta área está temporariamente fechada. Volte em breve!</p><a class="btn primary" href="index.html">Ir para o catálogo</a></div></main>`;
+    return;
+  }
   if (me && me.role === "embalagem" && DB.accessStatus(me) === "ativo") return startApp(me);
   if (me && me.role === "admin") { location.replace("admin.html#embalagens"); return; }
   showLogin(me ? "Esta conta é do catálogo. Para pedidos de designer, entre com outra conta ou crie uma grátis." : "");

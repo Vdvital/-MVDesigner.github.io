@@ -44,5 +44,8 @@ window.CATALOGO_CONFIG = {
   renovacao: {
     whatsapp: "11993975886",
     avisoDias: 7
-  }
+  },
+
+  // "Pedidos de Designer" (embalagem, vídeo, anúncio…): false = desativado (some da página inicial e a página fica fechada)
+  pedidosDesigner: false
 };
