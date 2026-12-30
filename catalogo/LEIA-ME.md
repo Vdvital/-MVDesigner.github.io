@@ -453,3 +453,14 @@ A Área de Embalagem agora se chama **Pedidos de Designer**. A página continua 
 **Admin:** filtro por tipo, etiqueta do tipo em cada pedido, prazo em destaque e etiqueta "cadastro grátis" nos clientes.
 
 > Requer publicar o `firestore.rules` atualizado, por causa do cadastro grátis.
+
+## Aplicativo para computador (instalar no PC)
+
+O sistema pode ser instalado em qualquer computador e abre numa janela própria, direto no login normal (mesmo e-mail e senha).
+
+- **Página de instalação:** `catalogo/instalar.html` (botão **💻 Instalar no computador** na tela de login).
+- **Opção 1 — um clique (Chrome/Edge, Windows/Mac/Linux):** o site é um aplicativo instalável (PWA): `manifest.webmanifest`, `sw.js` e ícones em `catalogo/app/`.
+- **Opção 2 — instalador do Windows:** `catalogo/app/Instalar-MV-Catalogo.bat` cria o atalho **MV Catálogo** na Área de Trabalho e no Menu Iniciar, abrindo o Chrome ou o Edge em modo aplicativo (`--app=`).
+- **Computador remoto:** mande o link `https://mvcatalogo.com.br/catalogo/instalar.html` ou abra pelo AnyDesk/TeamViewer e siga a opção 1 ou 2.
+- O `sw.js` não guarda cache: o aplicativo sempre carrega a versão mais nova do site. Sem internet ele mostra um aviso para tentar de novo.
+- Para trocar o ícone, substitua os arquivos em `catalogo/app/` (mesmos nomes e tamanhos).

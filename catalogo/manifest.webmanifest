@@ -1,0 +1,22 @@
+{
+  "name": "MV Catálogo",
+  "short_name": "MV Catálogo",
+  "description": "Catálogo online, orçamentos e painel de vendas.",
+  "id": "./index.html",
+  "start_url": "./index.html?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#111112",
+  "theme_color": "#111112",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Entrar", "url": "./index.html?app=1", "icons": [{ "src": "app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Meu painel", "url": "./painel.html", "icons": [{ "src": "app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
