@@ -1066,3 +1066,29 @@ dialog.dlg-rv{width:min(1280px,calc(100vw - 24px));max-width:none;height:calc(10
 .state-page{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 .state-page h1{margin:0 0 8px}
 .state-page p{color:var(--muted);margin:0 0 18px}
+
+/* ---------- aplicativo para computador (instalar.html) ---------- */
+.alert.ok{background:#5fd38d14;border-color:#5fd38d44;color:#b6f0cb}
+.app-install{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13.5px;font-weight:600;text-decoration:none;transition:border-color .15s,color .15s}
+.app-install:hover,.app-install.can-install{border-color:var(--accent);color:var(--ink)}
+.inst{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+.inst-brand{display:inline-block;margin-bottom:26px;text-decoration:none}
+.inst-head{display:flex;gap:18px;align-items:center;margin-bottom:22px}
+.inst-head img{border-radius:18px;flex:none;box-shadow:0 10px 30px #0008}
+.inst-head h1{margin:0 0 6px;font-size:clamp(22px,3.2vw,32px);letter-spacing:-.6px;line-height:1.15}
+.inst-head p{margin:0;color:var(--muted);max-width:640px}
+.inst-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
+.inst-card{display:flex;flex-direction:column;gap:10px;position:relative}
+.inst-card p{margin:0;color:var(--muted);font-size:14px}
+.inst-card .btn{align-self:flex-start}
+.inst-main{border-color:#ff6a3666;background:linear-gradient(160deg,#ff6a3614,var(--surface) 55%)}
+.inst-tag{position:absolute;top:14px;right:14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#111;background:var(--accent);border-radius:999px;padding:3px 9px}
+.inst-link{display:flex;gap:8px}
+.inst-link input{font-size:13px;padding:8px 10px}
+.inst-faq details{border-top:1px solid var(--line);padding:12px 0}
+.inst-faq details:first-of-type{border-top:0}
+.inst-faq summary{cursor:pointer;font-weight:600}
+.inst-faq details p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.inst-back{margin-top:22px;color:var(--muted)}
+@media (max-width:560px){.inst-head{flex-direction:column;align-items:flex-start}}
+.inst-main h2{padding-right:120px}

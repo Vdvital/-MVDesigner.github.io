@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111112">
+<title>Instalar no computador | MV Catálogo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="app/icon-192.png"><link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css?v=202612301800">
+</head>
+<body>
+<main class="inst">
+  <a class="brand inst-brand" href="index.html">mv<span>catálogo online</span></a>
+  <header class="inst-head">
+    <img src="app/icon-192.png" alt="" width="72" height="72">
+    <div>
+      <h1>Instale o MV Catálogo no computador</h1>
+      <p>Ele abre numa janela própria, com ícone na Área de Trabalho, direto na tela de login. Você entra com o mesmo e-mail e senha de sempre e os dados são os mesmos do site.</p>
+    </div>
+  </header>
+
+  <div class="alert ok inst-done" data-install-done hidden>✅ Você já está usando o aplicativo instalado.</div>
+
+  <section class="inst-grid">
+    <article class="card inst-card inst-main">
+      <span class="inst-tag">Recomendado</span>
+      <h2>1. Instalar com um clique</h2>
+      <p>Funciona no <b>Google Chrome</b> e no <b>Microsoft Edge</b> (Windows, Mac e Linux). O navegador cria o aplicativo e o atalho sozinho.</p>
+      <button class="btn primary" type="button" id="inst-now" data-install-ready hidden>💻 Instalar agora</button>
+      <p class="hint" id="inst-manual">Se o botão não aparecer: no Chrome ou no Edge, abra <b>mvcatalogo.com.br/catalogo</b>, clique no ícone <b>⊕ Instalar</b> na barra de endereço (ou no menu <b>⋮ → Transmitir, salvar e compartilhar → Instalar página como app</b>; no Edge: <b>… → Aplicativos → Instalar este site como aplicativo</b>).</p>
+    </article>
+
+    <article class="card inst-card">
+      <h2>2. Instalador para Windows</h2>
+      <p>Baixe e dê dois cliques. Ele cria o atalho <b>MV Catálogo</b> na Área de Trabalho e no Menu Iniciar, com o ícone do sistema, e já abre a tela de login.</p>
+      <a class="btn" href="app/Instalar-MV-Catalogo.bat" download="Instalar-MV-Catalogo.bat">⬇ Baixar instalador (Windows)</a>
+      <p class="hint">Se o Windows mostrar “O Windows protegeu o computador”, clique em <b>Mais informações → Executar assim mesmo</b>. O instalador só cria o atalho; não instala nada escondido. Precisa do Chrome ou do Edge (o Edge já vem no Windows 10 e 11).</p>
+    </article>
+
+    <article class="card inst-card">
+      <h2>3. Em outro computador (remoto)</h2>
+      <p>Mande este link para a pessoa abrir no computador dela, ou abra pelo acesso remoto (AnyDesk, TeamViewer, Área de Trabalho Remota) e siga a opção 1 ou 2.</p>
+      <div class="inst-link"><input id="inst-url" readonly aria-label="Link da instalação"><button class="btn sm" type="button" id="inst-copy">Copiar</button></div>
+      <a class="btn sm ghost" id="inst-wa" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+    </article>
+  </section>
+
+  <section class="card inst-faq">
+    <h2>Dúvidas comuns</h2>
+    <details><summary>Preciso de outro login?</summary><p>Não. É o mesmo sistema do site: importadoras, representantes, vendedoras e administrador entram com o mesmo e-mail e senha.</p></details>
+    <details><summary>Funciona sem internet?</summary><p>Não. Os produtos, pedidos e clientes ficam na nuvem, então o computador precisa estar conectado. Sem internet aparece um aviso para tentar de novo.</p></details>
+    <details><summary>Preciso atualizar o aplicativo?</summary><p>Não. Sempre que você abre, ele carrega a versão mais nova do sistema automaticamente.</p></details>
+    <details><summary>Como desinstalar?</summary><p>Se instalou pela opção 1: abra o aplicativo, clique em <b>⋮</b> (ou <b>…</b>) no topo da janela e escolha <b>Desinstalar</b>. Se usou o instalador do Windows: apague o atalho <b>MV Catálogo</b> da Área de Trabalho e do Menu Iniciar.</p></details>
+  </section>
+
+  <p class="inst-back"><a href="index.html">← Voltar para o login</a></p>
+</main>
+<script src="js/app-install.js?v=202612301800"></script>
+<script>
+(function () {
+  const url = "https://mvcatalogo.com.br/catalogo/instalar.html";
+  const inp = document.getElementById("inst-url");
+  inp.value = url;
+  document.getElementById("inst-copy").onclick = async (e) => {
+    try { await navigator.clipboard.writeText(url); } catch (_) { inp.select(); document.execCommand("copy"); }
+    e.target.textContent = "Copiado ✓"; setTimeout(() => (e.target.textContent = "Copiar"), 1800);
+  };
+  document.getElementById("inst-wa").href = "https://wa.me/?text=" + encodeURIComponent("Instale o MV Catálogo no seu computador: " + url);
+  document.getElementById("inst-now").onclick = async () => { await MVApp.install(); };
+})();
+</script>
+</body>
+</html>
